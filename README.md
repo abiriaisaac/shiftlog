@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mill Shift Log Sheet</title>
-<script src="lib/exceljs.min.js"></script>
-<script src="lib/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <style>
 :root{--bg:#e9ecef;--bar:#fff;--ink:#111;--hdr:#e7e7e7;--btn:#1f3a5f;--btnink:#fff;--muted:#5b6672;--line:#d5dae0;--ok:#1b7a3d;--warn:#b45309}
 @media (prefers-color-scheme:dark){:root{--bg:#1d2126;--bar:#2a2f36;--ink:#eee;--btn:#6d9bd6;--btnink:#10151b;--muted:#a3adb8;--line:#3a414a;--ok:#5fd08a;--warn:#f0b35a}}
