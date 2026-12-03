@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mill Shift Log</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f2a47">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Shift Log">
+<link rel="icon" type="image/png" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="libs/exceljs.min.js"></script>
+<script src="libs/html2canvas.min.js"></script>
+<style>
+:root{--bg:#e9ecef;--bar:#fff;--ink:#111;--hdr:#e7e7e7;--btn:#1f3a5f;--btnink:#fff;--muted:#5b6672;--line:#d5dae0;--ok:#1b7a3d;--warn:#b45309}
+@media (prefers-color-scheme:dark){:root{--bg:#1d2126;--bar:#2a2f36;--ink:#eee;--btn:#6d9bd6;--btnink:#10151b;--muted:#a3adb8;--line:#3a414a;--ok:#5fd08a;--warn:#f0b35a}}
+html{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:#111;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.toolbar{background:var(--bar);color:var(--ink);position:sticky;top:0;z-index:5;border-bottom:1px solid var(--line);box-shadow:0 2px 8px #0002}
+.tb1{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;padding:10px 16px 6px}
+.brand{margin-right:auto;min-width:200px}.bt{font-size:17px;font-weight:700;letter-spacing:.2px}.bs{font-size:11px;color:var(--muted);margin-top:1px}
+.acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sep{width:1px;align-self:stretch;min-height:22px;background:var(--line);margin:0 4px}
+.chip{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.chip.ok{color:var(--ok)}.chip.warn{color:var(--warn)}
+.tabs{display:flex;gap:4px;padding:0 12px;overflow-x:auto}
+button{font:inherit;font-size:13px;padding:8px 14px;border:0;border-radius:6px;background:var(--btn);color:var(--btnink);cursor:pointer;transition:filter .15s,background .15s}
+button:hover{filter:brightness(1.12)}button:focus-visible{outline:2px solid var(--btn);outline-offset:2px}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}button.alt:hover{background:#8881;filter:none}
+button.sm{padding:3px 8px;font-size:11px}
+button.tab{background:transparent;color:var(--muted);border:0;border-bottom:3px solid transparent;border-radius:6px 6px 0 0;padding:10px 18px 9px;font-weight:600;font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+button.tab:hover{background:#8881;color:var(--ink);filter:none}
+button.tab.on{color:var(--ink);border-bottom-color:var(--btn);background:transparent}
+.badge{font-size:11px;font-weight:700;min-width:20px;padding:1px 7px;border-radius:999px;background:var(--btn);color:var(--btnink);text-align:center}
+body[data-v="rec"] .fo{display:none!important}
+.rep h2{font-size:17px;text-align:left;padding-bottom:8px;border-bottom:2px solid var(--btn);margin-bottom:6px}
+.rep thead th{position:sticky;top:0}
+#rt tbody tr:nth-child(even) td{background:#f4f6f8}#rt tbody tr:hover td{background:#e8eef7}
+.ctl{background:#f4f6f8;border:1px solid #dde2e8;border-radius:8px;padding:10px 12px}
+.ctl label{font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px}
+.scroll{overflow-x:auto;padding:14px}
+.view{display:none}.view.on{display:block}
+.sheet{background:#fff;color:#111;width:1060px;margin:0 auto;padding:16px 18px 18px;box-shadow:0 2px 12px #0003}
+h1,h2,h3{margin:0;text-align:center}
+h1{font-size:20px}h2{font-size:15px;margin-top:2px}h3{font-size:14px;margin:2px 0 8px}
+.top{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:12px;align-items:start;margin-bottom:8px;font-size:11px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #111;padding:0;text-align:center;font-size:11px}
+th{background:var(--hdr);padding:4px 2px;font-size:10.5px;color:#111}
+.info td{height:26px}.info td.l{text-align:left;font-weight:700;padding-left:4px}
+.meta{text-align:center;font-size:10px;line-height:1.5}.code{font-size:13px;font-weight:700}
+input,select{width:100%;border:0;background:transparent;font:inherit;font-size:13px;text-align:center;padding:0 2px;height:32px;color:#111;outline:none;border-radius:0}
+select{appearance:none;-webkit-appearance:none;cursor:pointer}
+input[data-k="12"],input[data-k="13"]{font-size:12px;padding:0;white-space:nowrap;min-width:0}
+input[data-k="12"]::-webkit-calendar-picker-indicator{width:9px;margin:0 1px 0 0;padding:0;flex:none}
+input:focus,select:focus{background:#fff8c4}
+input[readonly]{cursor:default}
+textarea{display:block;width:100%;border:0;background:transparent;font:inherit;font-size:11px;line-height:1.25;padding:7px 6px 0;resize:none;overflow:hidden;height:27px;color:#111;outline:none;border-radius:0}
+textarea:focus{background:#fff8c4}
+#shift,#incharge{font-weight:700;font-size:14px}
+input.rs{text-align:left;font-size:11px;padding-left:6px}
+td.hr{font-weight:700;white-space:nowrap;padding:0 6px}
+tr.tot td{background:var(--hdr);font-weight:700;font-size:13px;height:30px;color:#111}
+tr.tot input{font-size:11px}
+.sign{display:grid;grid-template-columns:1fr 1fr 1fr;gap:70px;margin-top:38px;font-weight:700;font-size:11px;text-align:center}
+.sign div{border-top:1px solid #111;padding-top:3px}
+.rep{max-width:1200px;margin:0 auto;background:#fff;color:#111;padding:16px 18px;box-shadow:0 2px 12px #0003}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.ctl select,.ctl input{width:auto;border:1px solid #888;height:32px;border-radius:4px;background:#fff;font-size:13px;padding:0 8px}
+.rep td,.rep th{padding:4px 5px}.rep td.l{text-align:left}
+.rep tr.tot td{font-size:12px}
+.msg{font-size:12px;color:#2a6a2a;min-height:16px;margin:0 0 4px}
+.hdr{display:flex;align-items:center;justify-content:center;gap:22px}
+.logo{width:64px;height:64px;flex:none;display:block}.logo img,.logo svg{width:100%;height:100%;object-fit:contain;display:block}
+@page{size:A4 landscape;margin:7mm}
+@media print{
+  html,body{background:#fff!important;padding:0}
+  .toolbar,.noprint{display:none!important}
+  .scroll{padding:0;overflow:visible}
+  .sheet,.rep{width:100%;max-width:none;margin:0;padding:0;box-shadow:none}
+  input,select{height:8.2mm}
+  .logo{width:48px;height:48px}
+  textarea{font-size:9px;padding:1.5mm 4px 0}
+  input:focus,select:focus{background:transparent}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ===== Screen-only professional theme (print, Excel and image export keep the original look) ===== */
+@media screen{
+body:not(.plain){--navy:#0f2a47;--navy2:#173d66;--steel:#2b6cb0;--amber:#f59e0b;--tint:#eaf1f9;background:linear-gradient(180deg,#e4ebf3,#eef2f7 260px);}
+@media (prefers-color-scheme:dark){body:not(.plain){background:#10161d}}
+body:not(.plain) .toolbar{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-bottom:0;box-shadow:0 3px 14px #0006}
+body:not(.plain) .bt{color:#fff;font-size:18px;letter-spacing:.4px}
+body:not(.plain) .bs{color:#a9bfd8}
+body:not(.plain) .toolbar .sep{background:#ffffff33}
+body:not(.plain) .toolbar button{background:var(--steel);color:#fff;border:1px solid transparent;box-shadow:0 1px 2px #0004}
+body:not(.plain) .toolbar button:hover{background:#3b82c9;filter:none}
+body:not(.plain) .toolbar #bSave{background:var(--amber);color:#1b1300;font-weight:700}
+body:not(.plain) .toolbar #bSave:hover{background:#fbb62e}
+body:not(.plain) .toolbar button.alt{background:#ffffff12;color:#e8f0fa;border:1px solid #ffffff40;box-shadow:none}
+body:not(.plain) .toolbar button.alt:hover{background:#ffffff26}
+body:not(.plain) .toolbar button.tab{background:transparent;color:#b4c7de;border:0;border-bottom:3px solid transparent;box-shadow:none;border-radius:8px 8px 0 0}
+body:not(.plain) .toolbar button.tab:hover{background:#ffffff14;color:#fff}
+body:not(.plain) .toolbar button.tab.on{background:#ffffff1c;color:#fff;border-bottom-color:var(--amber)}
+body:not(.plain) .toolbar .badge{background:var(--amber);color:#1b1300}
+body:not(.plain) .chip{background:#ffffff14;border-color:transparent}
+body:not(.plain) .chip.ok{color:#7ee2a8}body:not(.plain) .chip.warn{color:#fcd34d;background:#f59e0b26}
+body:not(.plain) .scroll{padding:20px 14px 36px}
+/* the log sheet */
+body:not(.plain) .sheet{border-radius:10px;border-top:5px solid var(--navy);box-shadow:0 8px 28px #0f2a4733}
+body:not(.plain) .sheet h1,body:not(.plain) .sheet h2,body:not(.plain) .sheet h3{color:var(--navy)}
+body:not(.plain) .sheet th{background:#dbe7f3;color:var(--navy)}
+body:not(.plain) .sheet thead tr:first-child th:nth-child(1),body:not(.plain) .sheet thead tr:first-child th:nth-child(2){background:#c9dbee}
+body:not(.plain) .sheet thead tr:first-child th[colspan="2"]:nth-child(3),body:not(.plain) .sheet thead tr:nth-child(2) th:nth-child(-n+2){background:#d5eddc;color:#14532d}
+body:not(.plain) .sheet thead tr:first-child th[colspan="7"],body:not(.plain) .sheet thead tr:nth-child(2) th:nth-child(n+3):nth-child(-n+9){background:#fde9c4;color:#7a4a00}
+body:not(.plain) .sheet thead tr:first-child th[colspan="2"]:nth-child(6),body:not(.plain) .sheet thead tr:nth-child(2) th:nth-child(n+10){background:#f9d6d6;color:#7f1d1d}
+body:not(.plain) .sheet td.hr{background:#eef3f9;color:var(--navy)}
+body:not(.plain) .sheet tbody tr:nth-child(even) td{background:#f7fafd}
+body:not(.plain) .sheet tbody tr:nth-child(even) td.hr{background:#e6eef7}
+body:not(.plain) .sheet tbody.night tr td.hr{background:#dfe6f5}
+body:not(.plain) .sheet tbody tr:hover td{background:#eaf3ff}
+body:not(.plain) .sheet tr.tot td{background:#cfe0f1;color:var(--navy)}
+body:not(.plain) .sheet input:focus,body:not(.plain) .sheet select:focus,body:not(.plain) .sheet textarea:focus{background:#dcecff;box-shadow:inset 0 0 0 2px var(--steel)}
+body:not(.plain) .sheet td.l{color:var(--navy)}
+body:not(.plain) .sheet .sign div{border-top-color:var(--navy);color:var(--navy)}
+/* records and reports */
+body:not(.plain) .rep{border-radius:10px;border-top:5px solid var(--navy);box-shadow:0 8px 28px #0f2a4733}
+body:not(.plain) .rep h2{color:var(--navy);border-bottom-color:var(--amber)}
+body:not(.plain) .ctl{background:var(--tint);border-color:#c5d8ec}
+body:not(.plain) .ctl button{background:var(--steel);color:#fff}body:not(.plain) .ctl button.alt{background:#fff;color:var(--navy);border:1px solid #9db8d4}
+body:not(.plain) .ctl select,body:not(.plain) .ctl input{border-color:#9db8d4}
+body:not(.plain) #rt thead th{background:var(--navy);color:#fff;border-color:#2c4d73}
+body:not(.plain) #rt tbody tr:nth-child(even) td{background:#f3f7fb}
+body:not(.plain) #rt tbody tr:hover td{background:#e2eefb}
+body:not(.plain) #rt tfoot td,body:not(.plain) #rt tr.tot td{background:#cfe0f1;color:var(--navy)}
+body:not(.plain) #rt button.sm{background:var(--steel);color:#fff;border:0}
+body:not(.plain) #rt button.sm.alt{background:#fff;color:var(--navy);border:1px solid #9db8d4}
+body:not(.plain) #rt button.sm[data-del]{background:#fff;color:#b91c1c;border:1px solid #e5a3a3}
+body:not(.plain) #rt button.sm[data-del]:hover{background:#fee2e2}
+body:not(.plain) .msg{color:#166534;font-weight:600}
+}
+/* ===== App shell: sidebar + top bar ===== */
+#app{display:flex;min-height:100vh}
+#main{flex:1;min-width:0;display:flex;flex-direction:column}
+#side{width:252px;flex:none;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#0a1d33,#0f2a47 55%,#143a63);color:#cfe0f3;z-index:30;transition:margin .2s}
+body.sidehide #side{margin-left:-252px}
+.sbrand{display:flex;align-items:center;gap:12px;padding:16px 16px 14px;border-bottom:1px solid #ffffff1f}
+.sbrand .logo{width:42px;height:42px}.sbrand b{display:block;color:#fff;font-size:15px;letter-spacing:.3px}.sbrand small{color:#8fb0d3;font-size:11px}
+.snav{padding:8px 10px 6px;flex:1}
+.sgrp{font-size:10px;letter-spacing:1.4px;color:#7fa2c8;font-weight:700;padding:14px 10px 5px}
+#side .tab{width:100%;background:transparent;color:#cfe0f3;border:0;border-left:3px solid transparent;border-radius:8px;padding:9px 12px;font-size:13.5px;font-weight:600;display:flex;align-items:center;gap:10px;justify-content:flex-start;margin:1px 0;text-align:left;white-space:normal;box-shadow:none}
+#side .tab:hover{background:#ffffff14;color:#fff;filter:none}
+#side .tab.on{background:#ffffff22;color:#fff;border-left-color:#f59e0b}
+#side .tab .i2{width:20px;text-align:center;opacity:.9;flex:none}
+#side .tab.sub{padding:6px 12px 6px 42px;font-size:12.5px;font-weight:500;color:#a9c3e0}
+#side .badge{margin-left:auto;background:#f59e0b;color:#1b1300}
+.sfoot{padding:12px 14px 14px;border-top:1px solid #ffffff1f;font-size:11px;color:#8fb0d3}
+.sst{display:flex;align-items:center;gap:7px;font-weight:600;color:#dbe7f5;margin-bottom:5px;font-size:12px}
+.sst i{width:9px;height:9px;border-radius:50%;background:#94a3b8;display:inline-block;flex:none}.sst.ok i{background:#4ade80}.sst.off i{background:#fbbf24}.sst.pin i{background:#f87171}
+#bMenu{padding:6px 11px;font-size:16px;line-height:1}
+@media(max-width:900px){#side{position:fixed;left:0;top:0;margin-left:-262px;box-shadow:6px 0 24px #0008}body.sidehide #side{margin-left:-262px}body.sideopen #side{margin-left:0}.sheet,.rep{width:100%!important}}
+@media print{#side{display:none!important}#app{display:block}}
+body[data-v="dash"] .fo,body[data-v="set"] .fo,body[data-v="dash"] #stat,body[data-v="set"] #stat{display:none!important}
+@media screen{
+body:not(.plain) .toolbar{background:#fff;color:#0f2a47;border-bottom:1px solid #d5e0ec;box-shadow:0 2px 10px #0f2a471a}
+body:not(.plain) .bt{color:#0f2a47}body:not(.plain) .bs{color:#5b6672}
+body:not(.plain) .toolbar .sep{background:#d5e0ec}
+body:not(.plain) .toolbar button.alt{background:#fff;color:#0f2a47;border:1px solid #9db8d4}body:not(.plain) .toolbar button.alt:hover{background:#eaf1f9}
+body:not(.plain) .chip{background:#eef3f9}body:not(.plain) .chip.ok{color:#1b7a3d}body:not(.plain) .chip.warn{color:#b45309;background:#fff4e0}
+}
+/* ===== Dashboard & settings ===== */
+.dash .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:10px 0}
+.dash .k{border:1px solid #d5e0ec;border-top:3px solid #2b6cb0;border-radius:8px;padding:10px 12px;background:#fff}
+.dash .k b{display:block;font-size:22px;color:#0f2a47}.dash .k span{font-size:10.5px;color:#5b6672;text-transform:uppercase;letter-spacing:.4px}
+.dash .k.r{border-top-color:#b91c1c}.dash .k.a{border-top-color:#f59e0b}.dash .k.g{border-top-color:#2e7d32}
+.dash .cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}@media(max-width:1000px){.dash .cols{grid-template-columns:1fr}}
+.dash h3,.card h3{font-size:13px;text-align:left;color:#0f2a47;margin:14px 0 6px;letter-spacing:.5px}
+.dash .qa{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 4px}
+.bar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px}.bar .l{width:62px;color:#34506f;font-weight:700}.bar .t{flex:1;background:#eef3f9;border-radius:3px}.bar i{display:block;height:12px;background:#2b6cb0;border-radius:3px;min-width:2px}.bar b{width:46px;text-align:right;color:#0f2a47}
+.cht{display:flex;align-items:flex-end;gap:5px;height:140px;padding:6px 2px 0;border-bottom:1px solid #9db8d4;margin-bottom:22px}
+.cht div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}.cht i{width:72%;background:#2e7d32;border-radius:3px 3px 0 0;display:block}.cht i.lo{background:#d9822b}.cht small{font-size:8.5px;color:#5b6672;position:absolute;bottom:-17px;white-space:nowrap}
+.dash table td.l,.dash table th.l{text-align:left}.dash td.od{color:#b91c1c;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:10px}
+.card{border:1px solid #d5e0ec;border-radius:10px;padding:6px 16px 14px;background:#fff}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.card .hint,.card .sdet{font-size:12px;color:#5b6672;line-height:1.5;margin:6px 0}.card .sdet b{color:#0f2a47}
+.card textarea{height:140px;min-height:120px;overflow:auto;resize:vertical;padding:8px;font-size:12.5px;line-height:1.45;border:1px solid #9db8d4;border-radius:6px;background:#fff}
+.card input.t{border:1px solid #9db8d4;border-radius:6px;background:#fff;text-align:left;padding:0 8px;width:180px}
+.card .lp{height:80px;display:flex;align-items:center}.card .lp svg,.card .lp img{height:72px;width:72px;object-fit:contain}
+.card button{background:var(--steel,#2b6cb0);color:#fff}.card button.alt{background:#fff;color:#0f2a47;border:1px solid #9db8d4}
+</style>
+</head>
+<body data-v="form">
+<div id="app">
+<aside id="side">
+  <div class="sbrand"><span class="logo" id="sideLogo"></span><div><b>Mill Shift Log</b><small>MMC Steel Division</small></div></div>
+  <nav class="snav" role="tablist" aria-label="Sections">
+    <div class="sgrp">OVERVIEW</div>
+    <button id="tDash" class="tab" role="tab" aria-selected="false"><span class="i2">&#9638;</span>Dashboard</button>
+    <div class="sgrp">SHIFT LOG</div>
+    <button id="tForm" class="tab on" role="tab" aria-selected="true"><span class="i2">&#9998;</span>Shift Log Form</button>
+    <button id="tRec" class="tab" role="tab" aria-selected="false"><span class="i2">&#9776;</span>Records &amp; Reports <span class="badge" id="nrec">0</span></button>
+    <div class="sgrp">SHIFT ACTIVITIES</div>
+    <button id="tAct" class="tab" role="tab" aria-selected="false"><span class="i2">&#10003;</span>Activities Sheet</button>
+    <button class="tab sub" data-jump="sec-att">Attendance</button>
+    <button class="tab sub" data-jump="sec-inv">Material requests</button>
+    <button class="tab sub" data-jump="sec-oth">Handover notes</button>
+    <button class="tab sub" data-jump="sec-inc">Incident reports</button>
+    <button class="tab sub" data-jump="secRec">Saved activity sheets</button>
+    <div class="sgrp">SYSTEM</div>
+    <button id="tSet" class="tab" role="tab" aria-selected="false"><span class="i2">&#9881;</span>Settings &amp; Data</button>
+  </nav>
+  <div class="sfoot"><div id="sstat" class="sst"><i></i>Connecting&hellip;</div><div>MMCO/WI/RM/018 &middot; v2.0</div></div>
+</aside>
+<div id="main">
+<header class="toolbar">
+  <div class="tb1">
+    <button id="bMenu" class="alt" title="Show / hide the menu">&#9776;</button>
+    <div class="brand"><div class="bt" id="ptitle">Shift Log Form</div><div class="bs" id="psub">MMCO/WI/RM/018 &middot; record the shift hour by hour</div></div>
+    <span id="stat" class="chip ok">&#9679; All saved</span>
+    <div class="acts">
+      <button id="bSave" class="fo">Save record</button>
+      <button id="bNew" class="alt fo">New form</button>
+      <span class="sep fo"></span>
+      <button id="bPrint" class="alt fo">Print</button>
+      <button id="bImg" class="alt fo">Export image</button>
+      <button id="bXls" class="alt fo">Export to Excel</button>
+    </div>
+  </div>
+</header>
+
+<div class="scroll">
+<div id="vForm" class="view on"><div class="sheet">
+  <p class="msg noprint" id="msg"></p>
+  <div class="hdr"><span class="logo" id="logoL"></span><div><h1>MULJIBHAI MADHVANI &amp; COMPANY LIMITED</h1><h2>STEEL DIVISION</h2><h3>MILL SHIFT LOG SHEET <span id="rng" style="font-weight:400;font-size:12px"></span></h3></div><span class="logo" id="logoR"></span></div>
+  <div class="top">
+    <table class="info">
+      <tr><td class="l" style="width:34%">SHIFT</td>
+        <td><select id="shift"><option value=""></option><option>DAY</option><option>NIGHT</option></select></td>
+        <td rowspan="2" style="width:15%;font-weight:700">MILL<br>SPEED</td><td rowspan="2" style="width:22%"><input id="speed"></td></tr>
+      <tr><td class="l">SHIFT INCHARGE</td><td><select id="incharge"><option value=""></option><option>Isaac Abiria</option><option>Jethro T</option></select></td></tr>
+    </table>
+    <table class="info">
+      <tr><td class="l" style="width:48%">BILLET SIZE</td><td><input id="bsize"></td></tr>
+      <tr><td class="l">BILLET LENGTH</td><td><input id="blen"></td></tr>
+    </table>
+    <div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+        <span class="code">MMCO/WI/RM/018</span><b style="font-size:12px">DATE:</b>
+        <input id="date" type="date" style="width:140px;border-bottom:1px solid #111;font-size:13px">
+      </div>
+      <div class="meta">Date of Issue: 16/02/24 &nbsp;|&nbsp; Revision Date: 20/11/2023<br>ISO 17025:2017 &nbsp;|&nbsp; Revision No: 001</div>
+    </div>
+  </div>
+  <table id="log">
+    <thead>
+      <tr><th rowspan="2" style="width:7.5%">HOURS</th><th rowspan="2" style="width:6%">SECTION</th>
+        <th colspan="2">BILLETS ROLLED</th><th rowspan="2" style="width:5.5%">MISROLL</th><th rowspan="2" style="width:5.5%">HOTOUT</th>
+        <th colspan="7">AGENCY (DELAY IN MINS)</th><th colspan="2">DELAY</th><th rowspan="2" style="width:6%">HFO USED<br>(LITRES)</th><th rowspan="2" style="width:5.5%">TEMP<br>(&deg;C)</th>
+        <th rowspan="2" style="width:14%">REASON &amp; CORRECTIVE ACTION TAKEN</th></tr>
+      <tr><th style="width:5.5%">TARGET</th><th style="width:5.5%">ACTUAL</th>
+        <th>OPER</th><th>MECH</th><th>ELEC</th><th>S/C</th><th>RHF</th><th>CL</th><th>OTHERS</th>
+        <th style="width:6.5%">FROM</th><th style="width:6.5%">TO</th></tr>
+    </thead>
+    <tbody></tbody>
+    <tfoot><tr class="tot"><td colspan="2">TOTAL</td><td data-sum="1"></td><td data-sum="2"></td><td data-sum="3"></td><td data-sum="4"></td><td data-sum="5"></td><td data-sum="6"></td><td data-sum="7"></td><td data-sum="8"></td><td data-sum="9"></td><td data-sum="10"></td><td data-sum="11"></td><td></td><td></td><td data-sum="15"></td><td></td><td><textarea id="totreason" class="rs" rows="1" placeholder="Total remarks / corrective measures"></textarea></td></tr></tfoot>
+  </table>
+  <div class="sign"><div>CHECKED BY</div><div>SHIFT INCHARGE</div><div>MILL INCHARGE</div></div>
+</div></div>
+
+<div id="vRec" class="view"><div class="rep">
+  <h2>RECORDS &amp; PERIOD TOTALS</h2>
+  <div class="ctl noprint">
+    <label>Period <select id="ptype"><option value="week">Week (Mon&ndash;Sun)</option><option value="month">Month</option></select></label>
+    <label>Date in period <input id="pdate" type="date"></label>
+    <button id="bRepXls">Export period to Excel</button>
+    <button id="bAllXls" class="alt">Export all to Excel</button>
+    <button id="bRepPrint" class="alt">Print report</button>
+  </div>
+  <p id="plabel" style="text-align:center;font-weight:700;margin:6px 0"></p>
+  <table id="rt"><thead><tr>
+    <th>DATE</th><th>SHIFT</th><th>SHIFT INCHARGE</th><th>TARGET</th><th>ACTUAL</th><th>MISROLL</th><th>HOTOUT</th>
+    <th>OPER</th><th>MECH</th><th>ELEC</th><th>S/C</th><th>RHF</th><th>CL</th><th>OTHERS</th><th>TOTAL DELAY</th><th>HFO (L)</th><th class="noprint"></th>
+  </tr></thead><tbody></tbody><tfoot></tfoot></table>
+  <p class="noprint" style="font-size:12px;color:#555">Records are saved in the app database when the server is running (and cached on this device). Use Export to Excel for a spreadsheet copy.</p>
+</div></div>
+<div id="vDash" class="view"><div class="rep dash"><h2>DASHBOARD</h2><div id="dashBody"></div></div></div>
+<div id="vSet" class="view"><div class="rep">
+  <h2>SETTINGS &amp; DATA</h2>
+  <div class="cards">
+    <div class="card"><h3>DATA STORAGE</h3><div id="sStat" class="sdet"></div>
+      <div class="row"><button id="sSync" class="alt">Sync now</button></div>
+      <div class="row" id="sPinRow" style="display:none"><input id="sPin" class="t" type="password" placeholder="Access PIN"><button id="sPinSave">Save PIN</button></div></div>
+    <div class="card"><h3>BACKUP &amp; RESTORE</h3><p class="hint">Download one file containing every shift log and activity sheet, or restore from such a file (records with the same date and shift are overwritten).</p>
+      <div class="row"><button id="bBak">Download backup</button><button id="bRes" class="alt">Restore backup</button><input type="file" id="fRes" accept=".json,application/json" style="display:none"></div></div>
+    <div class="card"><h3>SHIFT INCHARGES</h3><textarea id="sInc"></textarea><p class="hint">One name per line. They appear in the Shift Incharge lists.</p></div>
+    <div class="card"><h3>PERSONNEL REGISTER</h3><textarea id="sPeople"></textarea><p class="hint">One person per line: <b>Name | Role</b>. Used to auto-complete names and roles in attendance and incident forms.</p>
+      <div class="row"><button id="sSaveM">Save lists</button><span id="sMsg" class="hint"></span></div></div>
+    <div class="card"><h3>COMPANY LOGO &amp; APP</h3><div id="logoPrev" class="lp"></div>
+      <div class="row"><button id="bLogo" class="alt" title="Choose the company logo image">Set logo</button><button id="bInstall" class="alt" style="display:none">Install app</button><input type="file" id="fLogo" accept="image/*" style="display:none"></div></div>
+  </div>
+</div></div>
+</div>
+</div></div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function hoursFor(s){var o=s=="NIGHT"?19:7,a=[],p=function(n){return(n<10?"0":"")+n};for(var i=0;i<12;i++)a.push(p((o+i)%24)+":00-"+p((o+i+1)%24)+":00");return a}
+var NR=12,KEY="mpsl.records.v1",mem=[];
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){return mem}}
+function store(a){var prev=load();mem=a;try{var j=JSON.stringify(a);localStorage.setItem(KEY,j);if(localStorage.getItem(KEY)!==j)throw 0;syncOut("log",prev,a);return true}catch(e){alert("WARNING: this record could NOT be stored permanently in this browser (private/incognito mode, blocked storage, or the disk is full). It will be lost when you close the page. Use Backup now to download your records, and open this file in a normal browser window.");return false}}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+(function(){try{localStorage.setItem("mpsl.t","1");localStorage.removeItem("mpsl.t")}catch(e){setTimeout(function(){alert("WARNING: this browser is blocking permanent storage, so saved records will NOT be kept. Open the file in a normal (non-private) window.")},300)}})();
+var dirty=false,LB="mpsl.lastbackup";
+document.addEventListener("input",function(e){if(e.target.closest&&e.target.closest("#vForm"))dirty=true});
+window.addEventListener("beforeunload",function(e){if(dirty){e.preventDefault();e.returnValue=""}});
+function say(t){$("msg").textContent=t;setTimeout(function(){$("msg").textContent=""},3500)}
+
+/* ---------- logos ---------- */
+var B64_EMBED="";/* paste your original logo base64 between these quotes (optional; or use the Set logo button) */
+var B64=(function(){try{return localStorage.getItem("mpsl.logo")||B64_EMBED}catch(e){return B64_EMBED}})();
+function logoImg(){return B64?'<img alt="" src="data:image/png;base64,'+B64+'">':'<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MMC"><circle cx="32" cy="32" r="30" fill="#0f2a47"/><circle cx="32" cy="32" r="25" fill="none" stroke="#f59e0b" stroke-width="2"/><text x="32" y="38" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17" fill="#fff">MMC</text></svg>'}
+$("logoL").innerHTML=$("logoR").innerHTML=logoImg();
+function logoPngs(cb){cb([B64,B64])}
+function mkwb(cb){logoPngs(function(p){var wb=new ExcelJS.Workbook();if(p[0]&&p[1])wb._lg=[wb.addImage({base64:p[0],extension:"png"}),wb.addImage({base64:p[1],extension:"png"})];cb(wb)})}
+function addLogos(wb,ws){if(!wb._lg)return;ws.addImage(wb._lg[0],{tl:{col:0.3,row:0.1},ext:{width:58,height:57}});ws.addImage(wb._lg[1],{tl:{col:17.6,row:0.1},ext:{width:58,height:57}})}
+
+var SEC=["8mm","10mm","12mm","16mm","20mm","25mm","32mm","36mm"];
+var h="";
+for(var r=0;r<NR;r++){h+='<tr><td class="hr" id="hr'+r+'"></td>';
+  [0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,14].forEach(function(k){
+    if(k==0)h+='<td><select data-r="'+r+'" data-k="0"><option value=""></option>'+SEC.map(function(x){return'<option>'+x+'</option>'}).join("")+'</select></td>';
+    else if(k==14)h+='<td><textarea class="rs" rows="1" data-r="'+r+'" data-k="14"></textarea></td>';
+    else h+='<td><input data-r="'+r+'" data-k="'+k+'"'+(k==0?' readonly tabindex="-1"':'')+((k>=1&&k<=11)||k==15||k==16?' inputmode="numeric"':'')+(k==14?' class="rs"':'')+'></td>'});
+  h+='</tr>'}
+document.querySelector("#log tbody").innerHTML=h;
+function grow(t){t.style.height="auto";t.style.height=Math.max(27,t.scrollHeight)+"px"}
+function growAll(){document.querySelectorAll("textarea").forEach(grow)}
+document.addEventListener("input",function(e){if(e.target.tagName=="TEXTAREA")grow(e.target)});
+function setSec(r,v){var c=cell(r,0);if(v&&!Array.prototype.some.call(c.options,function(o){return o.value==v})){var e=document.createElement("option");e.textContent=v;c.appendChild(e)}c.value=v||""}
+var prevFirst="";
+function syncSec(){var v=cell(0,0).value;for(var r=1;r<NR;r++){var c=cell(r,0);if(c.value===""||c.value===prevFirst)c.value=v}prevFirst=v}
+cell(0,0).onchange=syncSec;
+function fixIn(v){var o=$("incharge");if(v&&!Array.prototype.some.call(o.options,function(x){return x.value==v})){var e=document.createElement("option");e.textContent=v;o.appendChild(e)}}
+(function(){function dl(id,arr,inp){var d=document.createElement("datalist");d.id=id;d.innerHTML=arr.map(function(x){return'<option value="'+x+'">'}).join("");document.body.appendChild(d);$(inp).setAttribute("list",id)}
+var sz=["100x100mm","110x110mm","120x120mm","125x125mm","130x130mm","150x150mm"],ln=[],sp=[],i;
+for(i=0;i<=15;i++)ln.push((3+i*0.2).toFixed(1)+"m");ln.push("9.0m","12.0m");
+for(i=0;i<=60;i++)sp.push((1+i*0.05).toFixed(2)+" m/s");
+dl("dlSz",sz,"bsize");dl("dlLn",ln,"blen");dl("dlSp",sp,"speed")})();
+function setHours(){var v=$("shift").value,n=v=="NIGHT",H=hoursFor(v);
+  for(var r=0;r<NR;r++)$("hr"+r).textContent=H[r];
+  for(var r=0;r<NR;r++){var id="dlFrom"+r,d=$(id);if(!d){d=document.createElement("datalist");d.id=id;document.body.appendChild(d);cell(r,12).setAttribute("list",id)}
+    var hh=H[r].slice(0,2),o="";for(var m=0;m<60;m++)o+='<option value="'+hh+":"+("0"+m).slice(-2)+'">';d.innerHTML=o;
+    var id2="dlTo"+r,d2=$(id2);if(!d2){d2=document.createElement("datalist");d2.id=id2;document.body.appendChild(d2);cell(r,13).setAttribute("list",id2)}
+    var h2=H[r].slice(6,8),o2="";for(var m2=0;m2<60;m2++)o2+='<option value="'+hh+":"+("0"+m2).slice(-2)+'">';for(var m3=0;m3<60;m3++)o2+='<option value="'+h2+":"+("0"+m3).slice(-2)+'">';d2.innerHTML=o2}
+  document.querySelector("#log tbody").className=n?"night":"";
+  $("rng").textContent=v?"\u00b7 "+(n?"NIGHT SHIFT 19:00\u201307:00":"DAY SHIFT 07:00\u201319:00"):""}
+$("shift").onchange=setHours;setHours();
+function cell(r,k){return document.querySelector('[data-r="'+r+'"][data-k="'+k+'"]')}
+function totals(){document.querySelectorAll("[data-sum]").forEach(function(td){var k=td.getAttribute("data-sum"),s=0;
+  document.querySelectorAll('input[data-k="'+k+'"]').forEach(function(i){var v=parseFloat(i.value);if(!isNaN(v))s+=v});td.textContent=s?s:""})}
+document.addEventListener("input",totals);
+function parseT(v){var m=/^(\d{1,2})\s*[:.]?\s*(\d{2})$/.exec((v||"").trim());if(!m)return null;var h=+m[1],n=+m[2];return h<24&&n<60?h*60+n:null}
+function fmtT(t){t=((t%1440)+1440)%1440;return("0"+Math.floor(t/60)).slice(-2)+":"+("0"+t%60).slice(-2)}
+function autoTo(r){var to=cell(r,13),f=parseT(cell(r,12).value),d=0,k;
+  for(k=5;k<=11;k++)d+=num(cell(r,k).value);
+  if(to.value&&to.dataset.auto!=="1")return;
+  if(f===null||!d){if(to.dataset.auto==="1"){to.value="";to.dataset.auto=""}return}
+  to.value=fmtT(f+d);to.dataset.auto="1"}
+document.addEventListener("input",function(e){var t=e.target,k=t.getAttribute&&t.getAttribute("data-k"),r=t.getAttribute&&t.getAttribute("data-r");
+  if(k===null||r===null)return;k=+k;r=+r;
+  if(k==13)t.dataset.auto="";
+  else if(k==12||(k>=5&&k<=11))autoTo(r)});
+function getRec(){var rows=[];for(var r=0;r<NR;r++){var a=[];for(var k=0;k<=16;k++)a.push(cell(r,k).value);rows.push(a)}
+  return{date:$("date").value,shift:$("shift").value,incharge:$("incharge").value,speed:$("speed").value,bsize:$("bsize").value,blen:$("blen").value,rows:rows,totreason:$("totreason").value}}
+function setRec(c){c=c||{rows:[]};$("date").value=c.date||(c.rows.length?"":iso(new Date()));$("shift").value=c.shift||"";fixIn(c.incharge);$("incharge").value=c.incharge||"";
+  $("speed").value=c.speed||"";$("bsize").value=c.bsize||"";$("blen").value=c.blen||"";$("totreason").value=c.totreason||"";
+  for(var r=0;r<NR;r++)for(var k=0;k<=16;k++){var v=(c.rows[r]&&c.rows[r][k])||"";if(k==0)setSec(r,v);else cell(r,k).value=v}prevFirst=cell(0,0).value;setHours();totals();growAll();dirty=false;if(typeof xSync==="function")xSync()}
+function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
+function hf(c){var t=0;(c.rows||[]).forEach(function(r){t+=num(r[15])});return t}
+function sums(c,lo,hi){var s=[];lo=lo||0;hi=hi||NR;for(var k=1;k<=11;k++){var t=0;for(var r=lo;r<hi;r++)t+=num((c.rows[r]||[])[k]);s.push(t)}return s}
+function esc(s){return String(s||"").replace(/</g,"&lt;")}
+
+$("bSave").onclick=function(){
+  var c=getRec();
+  if(!c.date||!c.shift){alert("Please select the date and the shift (Day or Night) before saving.");return}
+  var a=load();if(a.some(function(x){return x.date==c.date&&x.shift==c.shift})&&!confirm("A "+c.shift+" shift record for "+c.date+" is already saved. Replace it?"))return;
+  a=a.filter(function(x){return !(x.date==c.date&&x.shift==c.shift)});
+  a.push(c);if(!store(a))return;dirty=false;var lb=0;try{lb=+localStorage.getItem(LB)||0}catch(e){}
+  say("Saved: "+c.date+" "+c.shift+" shift."+(Date.now()-lb>7*864e5?" Reminder: you have not downloaded a backup in over 7 days (use Backup).":""));renderRec()};
+$("bNew").onclick=function(){if(!dirty||confirm("You have UNSAVED entries on this form. Start a new blank form and lose them?")){setRec();}};
+$("bBak").onclick=function(){var a=load(),xa=xLoad();if(!a.length&&!xa.length){alert("There are no saved records to back up yet.");return}
+  var b=new Blob([JSON.stringify({app:"mill-shift-log",records:a,activities:xa},null,1)],{type:"application/json"}),u=URL.createObjectURL(b),l=document.createElement("a");
+  l.href=u;l.download="Mill_Shift_Log_Backup_"+iso(new Date())+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);
+  try{localStorage.setItem(LB,String(Date.now()))}catch(e){}say("Backup downloaded ("+a.length+" shift logs, "+xa.length+" activity sheets). Keep the file somewhere safe.")};
+$("bRes").onclick=function(){$("fRes").click()};
+$("fRes").onchange=function(){var f=this.files[0],inp=this;if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result),n=d.records||d;
+  if(!Array.isArray(n)||n.some(function(x){return !x.date||!x.shift||!x.rows}))throw 0;
+  var a=load(),clash=n.filter(function(x){return a.some(function(y){return y.date==x.date&&y.shift==x.shift})}).length;
+  if(!confirm("Restore "+n.length+" records from this backup?"+(clash?"\n\n"+clash+" existing record(s) with the same date and shift will be OVERWRITTEN.":"")))return;
+  a=a.filter(function(y){return !n.some(function(x){return y.date==x.date&&y.shift==x.shift})}).concat(n);
+  if(store(a)){var na=0;if(Array.isArray(d.activities)&&d.activities.length){xStore(xLoad().filter(function(y){return !d.activities.some(function(x){return y.date==x.date&&y.shift==x.shift})}).concat(d.activities));na=d.activities.length;xRender()}say("Restored "+n.length+" shift logs"+(na?" and "+na+" activity sheets":"")+".");renderRec()}}catch(e){alert("That file is not a valid Mill Shift Log backup.")}inp.value=""};rd.readAsText(f)};
+function iso(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(x<10?"0":"")+x}
+function range(){var v=$("pdate").value;if(!v)return null;var p=v.split("-").map(Number),t=$("ptype").value;
+  if(t=="week"){var dow=(new Date(p[0],p[1]-1,p[2]).getDay()+6)%7,s=new Date(p[0],p[1]-1,p[2]-dow),e=new Date(p[0],p[1]-1,p[2]-dow+6);return{a:iso(s),b:iso(e),label:"Week: "+iso(s)+" to "+iso(e)}}
+  var s2=new Date(p[0],p[1]-1,1),e2=new Date(p[0],p[1],0);return{a:iso(s2),b:iso(e2),label:"Month: "+s2.toLocaleString("en-GB",{month:"long",year:"numeric"})}}
+function period(){var r=range();if(!r)return{recs:[],label:""};
+  var a=load().filter(function(x){return x.date>=r.a&&x.date<=r.b}).sort(function(x,y){return x.date<y.date?-1:x.date>y.date?1:(x.shift<y.shift?-1:1)});
+  return{recs:a,label:r.label}}
+function renderRec(){var p=period();$("plabel").textContent=p.label;var tb="",th=0,tot=new Array(11).fill(0);
+  p.recs.forEach(function(c){var s=sums(c),d=s.slice(4).reduce(function(x,y){return x+y},0);s.forEach(function(v,i){tot[i]+=v});th+=hf(c);
+    tb+='<tr><td>'+c.date+'</td><td>'+esc(c.shift)+'</td><td class="l">'+esc(c.incharge)+'</td>'+s.map(function(v){return'<td>'+(v||"")+'</td>'}).join("")+'<td>'+(d||"")+'</td><td>'+(hf(c)||"")+'</td>'+
+      '<td class="noprint"><button class="sm alt" data-open="'+c.date+'|'+c.shift+'">Open</button> <button class="sm alt" data-del="'+c.date+'|'+c.shift+'">Delete</button></td></tr>'});
+  if(!p.recs.length)tb='<tr><td colspan="17" style="padding:14px;color:#666">No saved records in this period.</td></tr>';
+  document.querySelector("#rt tbody").innerHTML=tb;
+  var td=tot.slice(4).reduce(function(x,y){return x+y},0);
+  document.querySelector("#rt tfoot").innerHTML='<tr class="tot"><td colspan="3">TOTAL ('+p.recs.length+' shift'+(p.recs.length==1?"":"s")+')</td>'+tot.map(function(v){return'<td>'+(v||"")+'</td>'}).join("")+'<td>'+(td||"")+'</td><td>'+(th||"")+'</td><td class="noprint"></td></tr>'}
+document.addEventListener("click",function(e){var t=e.target,o=t.getAttribute&&t.getAttribute("data-open"),d=t.getAttribute&&t.getAttribute("data-del");
+  if(o||d){var q=(o||d).split("|"),a=load();
+    if(o){var f=a.filter(function(x){return x.date==q[0]&&x.shift==q[1]})[0];if(f){setRec(f);show("form")}}
+    else if(confirm("PERMANENTLY delete the record for "+q[0]+" ("+q[1]+")?\n\nThis cannot be undone. Download a Backup first if you may need it again.")){store(a.filter(function(x){return !(x.date==q[0]&&x.shift==q[1])}));renderRec()}}});
+$("ptype").onchange=$("pdate").onchange=renderRec;
+$("pdate").value=iso(new Date());$("date").value=iso(new Date());
+["date","pdate"].forEach(function(id){$(id).addEventListener("click",function(){try{this.showPicker()}catch(e){}})});
+function show(v){$("vForm").className="view"+(v=="form"?" on":"");$("vRec").className="view"+(v=="rec"?" on":"");document.body.setAttribute("data-v",v);
+  [["tForm","form"],["tRec","rec"]].forEach(function(t){var e=$(t[0]),on=v==t[1];e.className="tab"+(on?" on":"");e.setAttribute("aria-selected",on?"true":"false")});
+  if(v=="rec")renderRec();if(v=="form")growAll();window.scrollTo(0,0)}
+function badge(){try{$("nrec").textContent=load().length}catch(e){}}
+setInterval(function(){var e=$("stat"),w=dirty;e.className="chip "+(w?"warn":"ok");e.innerHTML=w?"&#9679; Unsaved changes":"&#9679; All saved";badge()},500);badge();
+$("tForm").onkeydown=$("tRec").onkeydown=function(e){if(e.key=="ArrowRight"){show("rec");$("tRec").focus()}else if(e.key=="ArrowLeft"){show("form");$("tForm").focus()}};
+$("tForm").onclick=function(){show("form")};$("tRec").onclick=function(){show("rec")};
+$("bPrint").onclick=function(){show("form");window.print()};
+$("bRepPrint").onclick=function(){window.print()};
+
+/* ===== SHIFT ACTIVITIES: independent of the shift log ===== */
+var XACT=[
+{id:"att",t:"1. ATTENDANCE",n:12,c:[["NAME","t",26],["ROLE / SECTION","t",17],["STATUS","s:Present,Absent,Late,Leave,Off",11],["TIME IN","m",9],["TIME OUT","m",9],["REMARKS","t",0]]},
+{id:"inv",t:"2. INVENTORY / MATERIAL REQUESTED",n:6,c:[["ITEM DESCRIPTION","t",24],["PART / CODE","t",11],["QTY","n",5],["UNIT","t",6],["EQUIPMENT / SECTION","t",14],["URGENCY","s:Normal,Urgent,Critical",8],["REQUESTED BY","t",11],["STORE STATUS","s:Pending,Issued,Partial,Not in stock",10]]},
+{id:"oth",t:"3. OTHER SHIFT ACTIVITIES / HANDOVER NOTES",n:3,c:[["ACTIVITY / NOTE","a",0]]},
+{id:"inc",t:"4. INCIDENT / ACCIDENT REPORTS",n:3,c:[["TIME OF INCIDENT","m",2],["TYPE OF INCIDENT","s:Injury,Near miss,Equipment damage,Fire / spill,Mill wreck / cobble,Furnace / RHF,Electrical,Product quality,Environmental,Other",3],["LOCATION / EQUIPMENT","t",6],["WHAT HAPPENED","a",12],["PERSONS INVOLVED (name / role)","t",6],["INJURY?","s:No,Yes",2],["IMMEDIATE ACTION TAKEN","a",6],["REPORTED TO","t",3],["INCIDENT REF. NO.","t",2],["SEVERITY","s:Minor,Moderate,Major,Critical",2],["MILL AREA","s:Billet yard / charging,Reheating furnace (RHF),Roughing stands,Intermediate stands,Finishing stands,Shear / cooling bed,Straightening / bundling,Utilities / water,Electrical / MCC,Other",3],["NATURE OF INJURY / BODY PART","t",4],["FIRST AID / MEDICAL TREATMENT","t",6],["DOWNTIME (MINS)","n",4],["PRODUCTION LOSS (BILLETS / TONNES)","t",4],["IMMEDIATE CAUSE","a",4],["ROOT CAUSE","a",4],["CAUSE CATEGORY","s:Man,Machine,Method,Material,Environment,Management",4],["CORRECTIVE / PREVENTIVE ACTION","a",6],["ACTION OWNER","t",3],["TARGET DATE","d",3],["STATUS","s:Open,In progress,Closed",3],["WITNESSES","t",12],["PPE WORN PROPERLY?","s:Yes,No,N/A",6],["PROPERTY / EQUIPMENT DAMAGE & EST. COST","t",4],["LOTO / PERMIT TO WORK IN PLACE?","s:Yes,No,N/A",6]]}
+];
+/* incident form layout groups (numbers are column indexes of the incident definition above) */
+var XG=[["A. INCIDENT DETAILS",[0,8,1,9,10,2,4,22]],["B. DESCRIPTION OF INCIDENT (sequence of events, conditions at the time, product / stand involved)",[3]],["C. INJURY, PPE & SAFETY CONTROLS",[5,11,12,23,25]],["D. IMPACT ON PRODUCTION & PROPERTY",[13,14,24]],["E. INVESTIGATION (IMMEDIATE & ROOT CAUSE)",[15,16,17]],["F. ACTIONS & FOLLOW-UP",[6,18,19,20,21,7]]];
+var XMETA={att:{rt:"SHIFT ATTENDANCE REGISTER",sg:["PREPARED BY (SHIFT INCHARGE)","VERIFIED BY (HR / SUPERVISOR)","MILL INCHARGE"]},inv:{rt:"MATERIAL / SPARES REQUISITION",sg:["REQUESTED BY (SHIFT INCHARGE)","APPROVED BY (MILL INCHARGE)","STORES ISSUED BY"]},oth:{rt:"SHIFT HANDOVER NOTES",sg:["HANDING OVER (OUTGOING INCHARGE)","TAKING OVER (INCOMING INCHARGE)","MILL INCHARGE"]},inc:{rt:"INCIDENT / ACCIDENT REPORT - ROLLING MILL",sg:["REPORTED BY (SHIFT INCHARGE)","INVESTIGATED BY (HSE / ENGINEER)","MILL MANAGER"]}};
+/* ===== PROFESSIONAL INCIDENT REPORTING ===== */
+var XI=XACT[3],F={};
+function nf(key,label,type,span){F[key]=XI.c.push([label,type,span])-1}
+XI.n=6;
+nf("lik","RECURRENCE LIKELIHOOD","s:Rare,Unlikely,Possible,Likely,Almost certain",3);
+nf("idate","DATE OF INCIDENT","d",3);nf("rtime","TIME REPORTED","m",3);nf("asset","EQUIPMENT / ASSET TAG","t",4);
+nf("task","TASK / ACTIVITY AT THE TIME","t",6);nf("psev","POTENTIAL SEVERITY (WORST CREDIBLE)","s:Minor,Moderate,Major,Critical",3);nf("repby","REPORTED BY","t",3);
+for(var xp=1;xp<=3;xp++){nf("pn"+xp,"NAME","t",4);nf("pi"+xp,"EMP. / ID NO.","t",2);nf("pr"+xp,"ROLE / DEPARTMENT","t",3);nf("pt"+xp,"TYPE","s:Employee,Contractor,Visitor",2);nf("pj"+xp,"INJURED?","s:No,Yes",1)}
+nf("icls","INJURY CLASSIFICATION","s:First aid,Medical treatment,Restricted work,Lost time injury,Fatality",4);nf("idays","DAYS LOST / RESTRICTED","n",2);nf("ihosp","TAKEN TO CLINIC / HOSPITAL?","s:No,Yes",4);
+nf("guard","MACHINE GUARDS / BARRIERS IN PLACE?","s:Yes,No,N/A",4);
+nf("env","ENVIRONMENTAL / FIRE EVENT","s:None,Fire,Oil / fuel spill,Water / effluent,Dust / emission,Other",6);nf("envd","QUANTITY / DETAILS","t",6);
+for(var xw=1;xw<=5;xw++)nf("w"+xw,"WHY "+xw+(xw==1?" \u2014 why did it happen?":" \u2014 and why?"),"t",12);
+nf("contrib","CONTRIBUTING FACTORS (tick all that apply)","x:Procedure missing / not followed|Training / competence|Fatigue / manning|Equipment failure|Maintenance overdue|Guarding / design|Housekeeping|Communication / handover|PPE not used|Material / billet quality|Weather / environment",9);
+nf("at1","ACTION TYPE","s:Containment,Corrective,Preventive",2);nf("as1","STATUS","s:Open,In progress,Done",2);
+for(var xa=2;xa<=3;xa++){nf("an"+xa,"CORRECTIVE / PREVENTIVE ACTION","t",4);nf("at"+xa,"ACTION TYPE","s:Containment,Corrective,Preventive",2);nf("ao"+xa,"ACTION OWNER","t",2);nf("ad"+xa,"TARGET DATE","d",2);nf("as"+xa,"STATUS","s:Open,In progress,Done",2)}
+nf("hsetime","MANAGEMENT / HSE NOTIFIED AT","m",2);nf("statreq","STATUTORY NOTIFICATION REQUIRED?","s:No,Yes",3);nf("statref","AUTHORITY / REFERENCE NO.","t",3);
+nf("invname","INVESTIGATED BY","t",3);nf("invdate","INVESTIGATION COMPLETED","d",2);nf("effdate","EFFECTIVENESS CHECK DUE","d",2);nf("lessons","LESSONS SHARED (TOOLBOX TALK)?","s:No,Yes",2);
+(function(){var s=function(k,l,sp){XI.c[k][2]=sp;if(l)XI.c[k][0]=l};
+ s(8,0,4);s(0,0,2);s(1,0,4);s(10,0,4);s(2,"LOCATION / SPECIFIC POINT",6);s(9,"ACTUAL SEVERITY",3);s(26,0,3);
+ s(4,"OTHER PERSONS AFFECTED / NOTES",12);s(22,"WITNESSES (name / contact)",12);s(3,0,12);s(6,"IMMEDIATE ACTION / CONTAINMENT TAKEN",12);
+ s(11,0,6);s(12,0,6);s(23,0,4);s(25,0,4);s(13,0,4);s(14,0,4);s(24,0,4);s(15,0,6);s(16,0,6);s(17,0,3);
+ s(18,"CORRECTIVE / PREVENTIVE ACTION",4);s(19,0,2);s(20,0,2);s(7,0,4);s(21,"OVERALL INCIDENT STATUS",3)})();
+var XROW=function(p){return[F["pn"+p],F["pi"+p],F["pr"+p],F["pt"+p],F["pj"+p]]},XACTR=[[18,F.at1,19,20,F.as1],[F.an2,F.at2,F.ao2,F.ad2,F.as2],[F.an3,F.at3,F.ao3,F.ad3,F.as3]];
+XG=[["A. INCIDENT DETAILS",[8,F.idate,0,F.rtime,1,10,F.asset,2,F.task,9,F.psev,26,F.repby]],
+ ["B. PERSONS INVOLVED & WITNESSES",XROW(1).concat(XROW(2),XROW(3),[4,22]),[XROW(1),XROW(2),XROW(3)]],
+ ["C. DESCRIPTION OF INCIDENT & IMMEDIATE ACTION  (sequence of events, conditions at the time, product / stand involved)",[3,6]],
+ ["D. INJURY & MEDICAL",[5,F.icls,F.idays,F.ihosp,11,12]],
+ ["E. SAFETY CONTROLS AT THE TIME",[23,25,F.guard]],
+ ["F. IMPACT ON PRODUCTION, PROPERTY & ENVIRONMENT",[13,14,24,F.env,F.envd]],
+ ["G. INVESTIGATION & ROOT CAUSE  (5-Why)",[15,16,F.w1,F.w2,F.w3,F.w4,F.w5,17,F.contrib]],
+ ["H. CORRECTIVE & PREVENTIVE ACTION PLAN",XACTR[0].concat(XACTR[1],XACTR[2]),XACTR],
+ ["I. NOTIFICATIONS & STATUTORY REPORTING",[7,F.hsetime,F.statreq,F.statref]],
+ ["J. REVIEW & CLOSE-OUT",[21,F.invname,F.invdate,F.effdate,F.lessons]]];
+var INJF=[F.icls,F.idays,F.ihosp,11,12],XREQ=[0,1,2,3,F.pn1,6,7,9],xIncShown=1,xIncOnly=null,XSEV={Minor:1,Moderate:2,Major:3,Critical:4},XLIK={Rare:1,Unlikely:2,Possible:3,Likely:4,"Almost certain":5},XSC={Minor:"#2e7d32",Moderate:"#b7791f",Major:"#d9480f",Critical:"#b91c1c"};
+var _xc=xCell,XEL={};xCell=function(s,r,k){var key=s+"|"+r+"|"+k;return XEL[key]||(XEL[key]=_xc(s,r,k))};
+function xRisk(s,l){var n=(XSEV[s]||0)*(XLIK[l]||0);return n?(n<=4?{t:"LOW",c:"#2e7d32"}:n<=8?{t:"MEDIUM",c:"#b7791f"}:n<=12?{t:"HIGH",c:"#d9480f"}:{t:"EXTREME",c:"#b91c1c"}):null}
+function xHas(r){return(r||[]).some(function(v){return(v||"").trim()})}
+function xMatrix(sev,lik){var LB=["Almost certain","Likely","Possible","Unlikely","Rare"],CL=["Minor","Moderate","Major","Critical"],h='<table class="rm"><tr><th>LIKELIHOOD / SEVERITY</th>'+CL.map(function(c){return'<th>'+c.toUpperCase()+'</th>'}).join("")+'</tr>';
+ for(var i=0;i<5;i++){var l=5-i;h+='<tr><th>'+LB[i]+'</th>'+CL.map(function(c,j){var n=(j+1)*l,bg=n<=4?"#cfe8d0":n<=8?"#fbe8b0":n<=12?"#f8cfae":"#f3b4b4",on=XLIK[LB[i]]==l&&sev==c;return'<td style="background:'+bg+(on?";outline:2px solid #000;outline-offset:-2px;font-weight:900":"")+'">'+(on?"\u2715 ":"")+n+'</td>'}).join("")+'</tr>'}
+ return h+'</table>'}
+(function(){var st=document.createElement("style");st.textContent=[
+'.ireg{border:1px solid #c9d6e6;border-radius:8px;background:#fff;margin-top:12px;overflow:hidden}',
+'.ireg .rb{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:8px 12px;background:#eef3f9;font-size:12px;color:#0f2a47;border-bottom:1px solid #c9d6e6}.ireg .rb b{font-size:16px}',
+'.ireg table{margin:0}.ireg th{background:#0f2a47!important;color:#fff!important;border-color:#2c4d73;font-size:10px;padding:5px 4px}',
+'.ireg td{font-size:11px;padding:5px 6px;cursor:pointer}.ireg td.l{text-align:left}.ireg tr:hover td{background:#eaf3ff!important}',
+'.ireg .none{padding:12px;text-align:center;color:#6b7a8c;font-size:12px}',
+'.pill{display:inline-block;border-radius:999px;padding:1px 9px;font-size:10px;font-weight:700;color:#fff;letter-spacing:.4px}',
+'.ic.ihid{display:none}.ic .ich{cursor:pointer;user-select:none;gap:10px}',
+'.ic .ihl{display:flex;align-items:baseline;gap:12px;min-width:0}.ic .isum{font-weight:400;font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+'.ic .ihr{display:flex;align-items:center;gap:8px;flex:none}',
+'.ic .ich button.sm{background:#fff;color:#0f2a47;border:1px solid #fff;padding:2px 9px}.ic .ich button.sm.alt{background:transparent;color:#fff;border:1px solid #ffffff88}',
+'.irk{border-radius:999px;padding:2px 10px;font-size:10px;font-weight:700;color:#fff;border:1px solid #ffffff66}',
+'.icmp{border-radius:999px;padding:2px 10px;font-size:10px;font-weight:700;background:#ffffff26;border:1px solid #ffffff66}.icmp.ok{background:#2e7d32;border-color:#2e7d32}.icmp.no{background:#d4a017;border-color:#d4a017;color:#1b1300}',
+'.ic .chev{transition:transform .15s;font-size:14px}.ic.collapsed .chev{transform:rotate(-90deg)}.ic.collapsed .ibody,.ic.collapsed .ialert{display:none!important}',
+'.ialert{display:none;background:#fdecea;color:#7f1d1d;border-bottom:1px solid #e5a3a3;font-weight:700;font-size:12px;padding:7px 12px;text-align:left}',
+'.ic[data-sev="Major"] .ialert,.ic[data-sev="Critical"] .ialert,.ic[data-psev="Major"] .ialert,.ic[data-psev="Critical"] .ialert{display:block}',
+'.if.req>span::after{content:" *";color:#b91c1c}.if.miss>span{color:#b91c1c}.if.miss input,.if.miss select,.if.miss textarea{border-bottom-color:#e58f8f}',
+'.injna{display:none;padding:7px 12px;font-size:11px;color:#51647a;font-style:italic;text-align:left;border-bottom:1px solid #e3eaf2}',
+'.ic:not([data-inj="Yes"]) .if.injf{display:none}.ic:not([data-inj="Yes"]) .injna{display:block}',
+'.nolab>span{display:none}.xcks{display:flex;flex-wrap:wrap;gap:5px 16px;padding:5px 0 3px}.ic .xcks .xck{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:400;color:#0f2a47;cursor:pointer}.ic .xcks .xck input{width:auto;height:auto;margin:0;border:0}',
+'.iadd{margin:10px 0 2px}',
+'@media print{.ic.collapsed .ibody{display:block!important}.ic .ich button{display:none}}',
+'.xr .bd{display:flex;gap:6px}.xr .al{background:#fdecea;color:#7f1d1d;border-bottom:1px solid #b91c1c;padding:3px 8px;font-size:8.5pt;font-weight:700}',
+'.xr .rm{width:100%;border-collapse:collapse}.xr .rm th{font-size:6pt;padding:2px;background:#e6edf6}.xr .rm td{text-align:center;font-size:8pt;padding:3px}',
+'.xr .rs div{font-size:8.5pt;margin:2px 0}.xr .rsb{display:inline-block;padding:0 7px;border-radius:3px;color:#fff;font-weight:700;font-size:8pt}.xr .rs .lg{font-size:6.5pt;color:#555;margin-top:4px}',
+'.xr .pt td,.xr .pt th{border:1px solid #8a97a8}.xr .pt,.xr .ig{break-inside:avoid}.xr .gt{break-after:avoid}'].join("\n");
+document.head.appendChild(st)})();
+xIncForm=function(S){var h='<div class="sec">'+xSecHd(S)+'</div><div class="ireg noprint" id="iReg"></div>',nolab={};
+ XG.forEach(function(g){(g[2]||[]).forEach(function(row,i){if(i>0)row.forEach(function(k){nolab[k]=1})})});
+ for(var r=0;r<S.n;r++){
+  h+='<div class="ic" id="ic'+r+'" data-r="'+r+'"><div class="ich" title="Click to collapse / expand"><span class="ihl"><b>INCIDENT REPORT No. '+(r+1)+'</b><span class="isum"></span></span><span class="ihr"><span class="irk noprint"></span><span class="irk irp noprint" style="background:#51647a"></span><span class="sevp">SEVERITY: \u2014</span><span class="icmp noprint"></span><button class="sm noprint" data-ipr="'+r+'">Print this incident</button><button class="sm alt noprint" data-iclr="'+r+'">Clear</button><span class="chev noprint">\u25be</span></span></div>'+
+   '<div class="ialert noprint">\u26a0 HIGH-SEVERITY / HIGH-POTENTIAL INCIDENT \u2014 notify the Mill Manager and HSE immediately. Preserve the scene and the equipment condition until released.</div><div class="ibody">';
+  XG.forEach(function(g){h+='<div class="igt">'+g[0]+'</div><div class="ig">'+g[1].map(function(k){var c=S.c[k],y=c[1],t=y.charAt(0),at=' data-a="inc" data-r="'+r+'" data-c="'+k+'"',ctl,ph=nolab[k]&&t=="t"?' placeholder="'+c[0].toLowerCase()+'"':"";
+   if(t=="a")ctl='<textarea class="rs"'+at+' rows="2"></textarea>';
+   else if(y=="m")ctl='<select data-tm="1"'+at+'><option></option></select>';
+   else if(t=="s")ctl='<select'+at+'><option></option>'+y.slice(2).split(",").map(function(x){return'<option>'+x+'</option>'}).join("")+'</select>';
+   else if(t=="x")ctl='<input type="hidden"'+at+'><div class="xcks">'+y.slice(2).split("|").map(function(o){return'<label class="xck"><input type="checkbox" data-xck="'+k+'" value="'+o+'"> '+o+'</label>'}).join("")+'</div>';
+   else ctl='<input'+(y=="d"?' type="date"':y=="n"?' inputmode="numeric"':' class="rs"')+at+ph+'>';
+   var tg=t=="x"?"div":"label";
+   return'<'+tg+' class="if'+(XREQ.indexOf(k)>-1?" req":"")+(INJF.indexOf(k)>-1?" injf":"")+(nolab[k]?" nolab":"")+'" style="grid-column:span '+c[2]+'"><span>'+c[0]+'</span>'+ctl+'</'+tg+'>'+(k==5?'<div class="injna" style="grid-column:span 10">No injury reported \u2014 injury details are not required.</div>':"")}).join("")+'</div>'});
+  h+='</div></div>'}
+ return h+'<div class="iadd noprint"><button class="alt" id="iAdd">+ Add another incident report</button><span class="ahint"> Up to '+S.n+' per shift. Empty reports are not printed.</span></div>'};
+function xActOpen(v){return XACTR.filter(function(row){return(v[row[0]]||"").trim()&&v[row[4]]!="Done"}).length}
+function xIncReg(rows){var n=0,inj=0,hi=0,open=0,acts=0,b="";
+ rows.forEach(function(v,r){if(!xHas(v))return;n++;if(v[5]=="Yes")inj++;if(v[9]=="Major"||v[9]=="Critical")hi++;if(v[21]!="Closed")open++;var rk=xRisk(v[9],v[26]),ao=xActOpen(v);acts+=ao;
+  b+='<tr data-igo="'+r+'"><td>'+(r+1)+'</td><td>'+xe(v[8])+'</td><td>'+xe(v[0])+'</td><td class="l">'+xe(v[1])+'</td><td class="l">'+xe(v[10]||v[2])+'</td><td>'+(v[9]?'<span class="pill" style="background:'+XSC[v[9]]+'">'+xe(v[9]).toUpperCase()+'</span>':"")+'</td><td>'+(rk?'<span class="pill" style="background:'+rk.c+'">'+rk.t+'</span>':"")+'</td><td>'+(v[5]=="Yes"?"YES":xe(v[5]))+'</td><td>'+(ao||"")+'</td><td>'+xe(v[21]||"Open")+'</td></tr>'});
+ $("iReg").innerHTML='<div class="rb"><span><b>'+n+'</b> incident'+(n==1?"":"s")+' this shift</span><span><b>'+inj+'</b> with injury</span><span><b>'+hi+'</b> major / critical</span><span><b>'+open+'</b> open</span><span><b>'+acts+'</b> open actions</span></div>'+
+  (n?'<table><thead><tr><th>No.</th><th>REF.</th><th>TIME</th><th>TYPE</th><th>AREA / LOCATION</th><th>SEVERITY</th><th>RISK</th><th>INJURY</th><th>OPEN ACTIONS</th><th>STATUS</th></tr></thead><tbody>'+b+'</tbody></table>':'<div class="none">No incidents recorded for this shift. If nothing happened, no entry is needed \u2014 empty reports are not printed.</div>')}
+xIncUI=function(){var S=XACT[3],rows=[],last=-1,r;
+ for(r=0;r<S.n;r++){var v=S.c.map(function(c,k){return xCell("inc",r,k).value});rows.push(v);if(xHas(v))last=r}
+ xIncShown=Math.min(S.n,Math.max(xIncShown,last+1,1));
+ var dt=$("xDate").value.replace(/-/g,""),sh=$("xShift").value;
+ rows.forEach(function(v,r){var ic=$("ic"+r),has=xHas(v);if(!ic)return;
+  ic.classList.toggle("ihid",r>=xIncShown);
+  if(has&&!v[8]){var ref="INC-"+(dt||"00000000")+"-"+(sh?sh.charAt(0):"X")+"-"+(r<9?"0":"")+(r+1);xCell("inc",r,8).value=ref;v[8]=ref}
+  if(has&&!v[F.idate]&&$("xDate").value){xCell("inc",r,F.idate).value=$("xDate").value;v[F.idate]=$("xDate").value}
+  if(!v[5]&&[F.pj1,F.pj2,F.pj3].some(function(k){return v[k]=="Yes"})){xCell("inc",r,5).value="Yes";v[5]="Yes"}
+  var miss=has?XREQ.filter(function(k){return !(v[k]||"").trim()}):[];
+  S.c.forEach(function(c,k){var el=xCell("inc",r,k).parentNode;el.classList.toggle("miss",miss.indexOf(k)>-1);
+   if(c[1].charAt(0)=="x"){var sel=(v[k]||"").split("|");ic.querySelectorAll('input[data-xck="'+k+'"]').forEach(function(cb){cb.checked=sel.indexOf(cb.value)>-1})}});
+  var sev=v[9],ps=v[F.psev],rk=xRisk(sev,v[26]),rp=xRisk(ps,v[26]);
+  ic.setAttribute("data-sev",sev);ic.setAttribute("data-psev",ps);ic.setAttribute("data-inj",v[5]);
+  ic.querySelector(".sevp").textContent="SEVERITY: "+(sev?sev.toUpperCase():"\u2014");
+  var pr=ic.querySelector(".irk");pr.textContent=rk?"RISK: "+rk.t:"";pr.style.background=rk?rk.c:"";pr.style.display=rk?"":"none";
+  var pp=ic.querySelector(".irp");pp.textContent=rp?"POTENTIAL: "+rp.t:"";pp.style.background=rp?rp.c:"";pp.style.display=rp?"":"none";
+  var cp=ic.querySelector(".icmp");cp.textContent=has?(miss.length?"Incomplete \u00b7 "+miss.length+" missing":"Complete"):"Draft";cp.className="icmp noprint"+(has?(miss.length?" no":" ok"):"");
+  ic.querySelector(".isum").textContent=has?[v[0],v[1],v[2]].filter(Boolean).join("  \u00b7  "):"New incident \u2014 fill in the details below"});
+ xIncReg(rows);$("iAdd").style.display=xIncShown>=S.n?"none":""};
+var _xs=xSet;xSet=function(c){xIncShown=1;_xs(c)};
+function xTblHtml(S,rows,r,blank){var cols=rows[0],h='<table class="pt"><thead><tr><th class="n">#</th>'+cols.map(function(k){return'<th style="width:'+Math.round(S.c[k][2]/12*92)+'%">'+xe(S.c[k][0])+'</th>'}).join("")+'</tr></thead><tbody>',n=0;
+ rows.forEach(function(row,i){var vals=row.map(function(k){return r[k]||""});if(!blank&&!xHas(vals))return;n++;
+  h+='<tr class="'+(blank?"bl":"")+'"><td class="n">'+(i+1)+'</td>'+row.map(function(k,j){var c=S.c[k];return'<td class="'+(c[1].charAt(0)=="s"?"c":"")+'">'+xe(c[1]=="d"?fmtd(vals[j]):vals[j])+'</td>'}).join("")+'</tr>'});
+ if(!n)h+='<tr><td class="none" colspan="'+(cols.length+1)+'">None recorded</td></tr>';
+ return h+'</tbody></table>'}
+xIncRep=function(S,a,blank,solo,inch){var list=[],i;
+ if(blank){for(i=0;i<2;i++)list.push({n:i+1,r:S.c.map(function(){return""})})}
+ else(a.inc||[]).forEach(function(r,j){if(xIncOnly!=null&&j!=xIncOnly)return;if(xHas(r))list.push({n:j+1,r:r})});
+ var h=solo?"":'<div class="st">'+xe(S.t)+'</div>';
+ if(!list.length)return h+'<table><tbody><tr><td class="none">No incidents recorded for this shift.</td></tr></tbody></table>';
+ var ck=function(t,on){return'<span class="cbx">'+(on?"&#9745;":"&#9744;")+" "+xe(t)+'</span>'};
+ var CO='<div class="gt">K. SKETCH / PHOTOGRAPH / ADDITIONAL INFORMATION</div><div class="ig"><div class="if" style="grid-column:span 12"><div class="v a" style="min-height:30mm"></div></div></div>'+
+  '<div class="gt">L. MANAGEMENT REVIEW &amp; CLOSE-OUT</div><div class="ig"><div class="if" style="grid-column:span 12"><span>Review comments / further actions required</span><div class="v a"></div></div>'+
+  '<div class="if" style="grid-column:span 12"><span>Attachments</span><div class="cb">'+["Photographs","Witness statements","Sketch / layout","Permit / LOTO copy","Maintenance job card","CMMS work order","Other"].map(function(t){return ck(t,false)}).join("")+'</div></div>'+
+  '<div class="if" style="grid-column:span 4"><span>Actions verified effective (name)</span><div class="v"></div></div><div class="if" style="grid-column:span 4"><span>Date closed</span><div class="v"></div></div><div class="if" style="grid-column:span 4"><span>Signature</span><div class="v"></div></div></div>';
+ list.forEach(function(o){var r=o.r,v=function(k){return r[k]||""},sev=v(9),ps=v(F.psev),lik=v(26),rk=xRisk(sev,lik),rp=xRisk(ps,lik),yes=v(5)=="Yes",stt=v(21)||"Open",
+  cell=function(k){
+   if(!blank&&!yes&&INJF.indexOf(k)>-1)return k==INJF[0]?'<div class="if" style="grid-column:span 10"><span>Injury details</span><div class="v">N/A &mdash; no injury reported</div></div>':"";
+   var c=S.c[k],x=v(k),y=c[1],t=y.charAt(0),op=t=="s"?y.slice(2).split(","):t=="x"?y.slice(2).split("|"):[],body;
+   if(t=="x"){var sl=x.split("|");body='<div class="cb">'+op.map(function(q){return ck(q,sl.indexOf(q)>-1)}).join("")+'</div>'}
+   else if(op.length&&op.length<=6)body='<div class="cb">'+op.map(function(q){return ck(q,q==x)}).join("")+'</div>';
+   else body='<div class="v'+(t=="a"?" a":"")+'">'+xe(t=="d"?fmtd(x):x)+'</div>';
+   return'<div class="if" style="grid-column:span '+c[2]+'"><span>'+xe(c[0])+'</span>'+body+'</div>'},
+  bg=function(t,k){return'<b class="rsb" style="background:'+(k?k.c:"#999")+'">'+(k?k.t:"\u2014")+'</b>'},
+  panel='<div class="gt">RISK ASSESSMENT</div><div class="ig"><div class="if" style="grid-column:span 7">'+xMatrix(sev,lik)+'</div><div class="if rs" style="grid-column:span 5"><div><b>Actual severity:</b> '+xe(sev||"\u2014")+'</div><div><b>Potential severity (worst credible):</b> '+xe(ps||"\u2014")+'</div><div><b>Likelihood of recurrence:</b> '+xe(lik||"\u2014")+'</div><div><b>Risk level (actual):</b> '+bg(0,rk)+'</div><div><b>Risk level (potential):</b> '+bg(0,rp)+'</div><div class="lg">Score = severity (1-4) x likelihood (1-5). 1-4 Low, 5-8 Medium, 9-12 High, 13-20 Extreme. Marked cell = actual severity.</div></div></div>';
+  h+='<div class="ib'+(solo?" pg":"")+'"><div class="ibh"><span>INCIDENT / ACCIDENT REPORT No. '+o.n+(v(8)?" &mdash; "+xe(v(8)):"")+'</span><span class="bd">'+
+   '<span class="sv" style="background:'+(XSC[sev]||"transparent")+'">'+(sev?"SEVERITY: "+xe(sev).toUpperCase():"SEVERITY: ______")+'</span>'+(rk?'<span class="sv" style="background:'+rk.c+'">RISK: '+rk.t+'</span>':"")+
+   '<span class="sv" style="background:'+(stt=="Closed"?"#2e7d32":"#34506f")+'">'+xe(stt).toUpperCase()+'</span></span></div>'+
+   (sev=="Major"||sev=="Critical"||ps=="Major"||ps=="Critical"?'<div class="al">HIGH-SEVERITY / HIGH-POTENTIAL INCIDENT &mdash; Mill Manager and HSE to be notified immediately. Notified: &#9744; Mill Manager &nbsp; &#9744; HSE &nbsp; Time: ________</div>':"")+
+   XG.map(function(g,gi){var inT={};(g[2]||[]).forEach(function(row){row.forEach(function(k){inT[k]=1})});
+    var rest=g[1].filter(function(k){return !inT[k]});
+    return'<div class="gt">'+xe(g[0])+'</div>'+(g[2]?xTblHtml(S,g[2],r,blank):"")+(rest.length?'<div class="ig">'+rest.map(cell).join("")+'</div>':"")+(gi==0?panel:"")}).join("")+
+   (solo?CO+'<div class="isg">'+["REPORTED BY (SHIFT INCHARGE)","INVESTIGATED BY (HSE / ENGINEER)","REVIEWED BY (MILL MANAGER)"].map(function(t,j){return'<div class="sgl"><span class="nm">'+(j==0&&!blank?xe(inch):"")+'</span><span class="lb">'+t+'</span><span class="dt">Date: ______________</span></div>'}).join("")+'</div>':"")+'</div>'});
+ return h};
+xAddInc=function(ws,r,S,rows){rows.forEach(function(row,i){if(!xHas(row))return;var rk=xRisk(row[9],row[26]);
+ put(ws,r,1,r,9,"INCIDENT REPORT No. "+(i+1)+(row[8]?"  -  "+row[8]:"")+(row[9]?"  -  SEVERITY: "+row[9].toUpperCase():"")+(rk?"  -  RISK: "+rk.t:""),{b:1,fill:"h",h:"left",sz:10});r++;
+ XG.forEach(function(g){put(ws,r,1,r,9,g[0],{b:1,h:"left",sz:9});r++;
+  g[1].forEach(function(k){var c=S.c[k],t=c[1].charAt(0),v=row[k]||"";if(!v.trim())return;v=t=="x"?v.split("|").join(", "):t=="d"?fmtd(v):v;
+   put(ws,r,1,r,3,c[0],{b:1,h:"left",sz:9});put(ws,r,4,r,9,v,{h:"left",ind:1,sz:10});ws.getRow(r).height=Math.max(18,Math.ceil(v.length/70)*13+5);r++})});
+ r++});return r};
+document.addEventListener("change",function(e){var t=e.target;if(!t.getAttribute||!t.getAttribute("data-xck"))return;
+ var box=t.closest(".if"),hid=box.querySelector('input[type=hidden]');
+ hid.value=[].slice.call(box.querySelectorAll("input[type=checkbox]")).filter(function(c){return c.checked}).map(function(c){return c.value}).join("|");
+ hid.dispatchEvent(new Event("input",{bubbles:true}))});
+document.addEventListener("click",function(e){var t=e.target,q=function(s){return t.closest?t.closest(s):null},b;
+ if(b=q("[data-ipr]")){var i=+b.getAttribute("data-ipr");if(!xHas(xGet().act.inc[i])){alert("This incident report is empty.");return}xIncOnly=i;var h=xReport(xGet(),false,"inc");xIncOnly=null;xDoPrint(h);return}
+ if(b=q("[data-iclr]")){var j=+b.getAttribute("data-iclr");if(confirm("Clear everything entered in incident report No. "+(j+1)+"?")){XACT[3].c.forEach(function(c,k){xCell("inc",j,k).value=""});xdirty=true;xMirror();growAll()}return}
+ if(b=q("[data-igo]")){var g=$("ic"+b.getAttribute("data-igo"));g.classList.remove("collapsed");g.scrollIntoView({behavior:"smooth",block:"start"});return}
+ if(q("#iAdd")){if(xIncShown<XACT[3].n){xIncShown++;xIncUI();$("ic"+(xIncShown-1)).scrollIntoView({behavior:"smooth",block:"center"})}return}
+ if((b=q(".ic .ich"))&&!q("button"))b.parentNode.classList.toggle("collapsed")});
+/* ===== end professional incident reporting ===== */
+(function(){var st=document.createElement("style");st.textContent=[
+'.sec{display:flex;align-items:center;justify-content:space-between;gap:8px}',
+'.secb{display:flex;gap:6px}.secb button{padding:2px 9px;font-size:11px;background:#fff!important;color:#0f2a47!important;border:1px solid #fff!important}.secb button.alt{background:transparent!important;color:#fff!important;border-color:#ffffff88!important}',
+'.xps{width:auto!important;height:26px!important;font-size:11px!important;border:1px solid #9db8d4!important;border-radius:4px;background:#fff!important;color:#0f2a47!important;padding:0 6px!important}',
+'.ic{border:1px solid #111;margin-top:12px}.ich{background:#7f1d1d;color:#fff;font-weight:700;font-size:12px;letter-spacing:.5px;padding:5px 8px;display:flex;justify-content:space-between;align-items:center;text-align:left}',
+'.ic .igt{background:#dbe7f3;color:#0f2a47;font-weight:700;font-size:10.5px;padding:3px 8px;border-top:1px solid #111;border-bottom:1px solid #999;text-align:left}',
+'.ic .ig{display:grid;grid-template-columns:repeat(12,1fr)}.ic .if{display:block;border-right:1px solid #bbb;border-bottom:1px solid #bbb;padding:2px 5px 3px;text-align:left;min-width:0}',
+'.ic .if span{display:block;font-size:9px;font-weight:700;color:#5b6672;text-transform:uppercase;letter-spacing:.2px}',
+'.ic input,.ic select{text-align:left;height:26px;font-size:12px;padding:0}.ic textarea{height:44px;font-size:11.5px;padding:2px 0 0}',
+'@media print{.ic{break-inside:avoid}.ic input,.ic select{height:6mm}.ic textarea{font-size:9px}}'].join("\n");document.head.appendChild(st)})();
+function xSecHd(S){return'<span>'+S.t+'</span><span class="noprint secb"><button class="sm" data-sp="'+S.id+'">Print this section</button><button class="sm alt" data-sb="'+S.id+'">Print blank</button></span>'}
+function xIncForm(S){var h='<div class="sec">'+xSecHd(S)+'</div>';
+ for(var r=0;r<S.n;r++){h+='<div class="ic"><div class="ich"><span>INCIDENT REPORT No. '+(r+1)+'</span><span><span style="font-weight:400;font-size:10px">One block per incident \u00b7 attach photos / statements where available</span><span class="sevp">SEVERITY: \u2014</span></span></div>';
+  XG.forEach(function(g){h+='<div class="igt">'+g[0]+'</div><div class="ig">'+g[1].map(function(k){var c=S.c[k],y=c[1],at=' data-a="inc" data-r="'+r+'" data-c="'+k+'"',ctl;
+   if(y=="a")ctl='<textarea class="rs"'+at+' rows="2"></textarea>';
+   else if(y=="m")ctl='<select data-tm="1"'+at+'><option></option></select>';
+   else if(y.charAt(0)=="s")ctl='<select'+at+'><option></option>'+y.slice(2).split(",").map(function(x){return'<option>'+x+'</option>'}).join("")+'</select>';
+   else ctl='<input'+(y=="d"?' type="date"':y=="n"?' inputmode="numeric"':' class="rs"')+at+'>';
+   return'<label class="if" style="grid-column:span '+c[2]+'"><span>'+c[0]+'</span>'+ctl+'</label>'}).join("")+'</div>'});
+  h+='</div>'}
+ return h}
+var XK="mpsl.activities.v1",xmem=[],xdirty=false;
+function xLoad(){try{return JSON.parse(localStorage.getItem(XK)||"[]")}catch(e){return xmem}}
+function xStore(a){var prev=xLoad();xmem=a;try{var j=JSON.stringify(a);localStorage.setItem(XK,j);if(localStorage.getItem(XK)!==j)throw 0;syncOut("act",prev,a);return true}catch(e){alert("WARNING: this activities sheet could NOT be stored permanently in this browser (private mode, blocked storage, or full disk). Use Backup to download it, and open this file in a normal browser window.");return false}}
+window.addEventListener("beforeunload",function(e){if(xdirty){e.preventDefault();e.returnValue=""}});
+(function(){var st=document.createElement("style");st.textContent=
+'.sec{font-weight:700;font-size:12px;letter-spacing:.4px;background:var(--hdr);color:#111;padding:5px 8px;margin:14px 0 0;border:1px solid #111;border-bottom:0;text-align:left}'+
+'.at td.hr{width:3%;white-space:nowrap}.asum{font-size:11px;padding:5px 8px;border:1px solid #111;border-top:0;margin-bottom:6px;text-align:left}'+
+'.ainfo input:disabled,.ainfo select:disabled{color:#111;opacity:1;-webkit-text-fill-color:#111}.ainfo td{height:24px;font-weight:700;font-size:13px}.ainfo td.l{text-align:left;padding-left:5px}.ainfo input,.ainfo select{font-weight:700;font-size:13px}.ahint{font-size:12px;color:#5b6672}'+
+'.xrp{width:1060px;max-width:100%;margin:16px auto 0}#xrt td.l{text-align:left}'+
+'body[data-v="act"] .fo,body[data-v="act"] #bBak,body[data-v="act"] #bRes,body[data-v="act"] #stat,body[data-v="act"] .tb1 .sep{display:none!important}'+
+'@media screen{body:not(.plain) .sheet.act thead th{background:#dbe7f3!important;color:var(--navy)}body:not(.plain) .sec{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-color:var(--navy)}.pb{margin-top:26px;padding-top:16px;border-top:2px dashed #9db8d4}body:not(.plain) #xrt thead th{background:var(--navy);color:#fff;border-color:#2c4d73}body:not(.plain) #xrt tbody tr:nth-child(even) td{background:#f3f7fb}body:not(.plain) #xrt button.sm{background:var(--steel);color:#fff;border:0}body:not(.plain) #xrt button.sm.alt{background:#fff;color:var(--navy);border:1px solid #9db8d4}}'+
+'@media print{.pb{break-before:page;margin-top:0;padding-top:0;border:0}.act input,.act select{height:6.6mm;font-size:11px}.act textarea{font-size:9px}.act tr{break-inside:avoid}.sec{margin-top:3mm}.act .hdr{margin-bottom:2mm}}';
+document.head.appendChild(st)})();
+function xHead(p){var L='<span class="logo">'+logoImg()+'</span>',f=p==1,
+ fl=function(c,h){return f?h:'<span class="'+c+'"></span>'};
+ return'<div class="hdr">'+L+'<div><h1>MULJIBHAI MADHVANI &amp; COMPANY LIMITED</h1><h2>STEEL DIVISION &middot; ROLLING MILL</h2><h3>MILL SHIFT ACTIVITIES SHEET</h3></div>'+L+'</div>'+
+ '<table class="info ainfo"><tr><td class="l" style="width:9%">DATE</td><td style="width:16%">'+fl("xD",'<input type="date" id="xDate">')+'</td><td class="l" style="width:9%">SHIFT</td><td style="width:13%">'+fl("xS",'<select id="xShift"><option></option><option>DAY</option><option>NIGHT</option></select>')+'</td><td class="l" style="width:15%">SHIFT INCHARGE</td><td>'+fl("xI",'<select id="xInc"></select>')+'</td><td style="width:20%;font-size:10px;font-weight:400;line-height:1.5">MMCO/WI/RM/018 &middot; Supplement<br>Page '+p+' of 2</td></tr></table>'}
+function xTbl(S){if(S.id=="inc")return xIncForm(S);var h='<div class="sec">'+xSecHd(S)+'</div><table class="at"><thead><tr><th style="width:3%">#</th>'+S.c.map(function(c){return'<th'+(c[2]?' style="width:'+c[2]+'%"':'')+'>'+c[0]+'</th>'}).join("")+'</tr></thead><tbody>';
+ for(var r=0;r<S.n;r++){h+='<tr><td class="hr">'+(r+1)+'</td>'+S.c.map(function(c,k){var at=' data-a="'+S.id+'" data-r="'+r+'" data-c="'+k+'"',y=c[1];
+  if(y=="a")return'<td><textarea class="rs"'+at+' rows="1"></textarea></td>';
+  if(y=="m")return'<td><select data-tm="1"'+at+'><option></option></select></td>';
+  if(y.charAt(0)=="s")return'<td><select'+at+'><option></option>'+y.slice(2).split(",").map(function(x){return'<option>'+x+'</option>'}).join("")+'</select></td>';
+  return'<td><input'+(y=="n"?' inputmode="numeric"':' class="rs"')+at+'></td>'}).join("")+'</tr>'}
+ return h+'</tbody></table>'}
+var xva=document.createElement("div");xva.id="vAct";xva.className="view";
+xva.innerHTML='<div class="sheet act"><div class="ctl noprint" style="margin:0 0 8px"><button id="xSave">Save activities</button><button id="xNew" class="alt">New sheet</button><button id="xRep">Print report</button><button id="xPrint" class="alt">Print sheet</button><button id="xBlank" class="alt">Print blank form</button><button id="xXls" class="alt">Export to Excel</button><button id="xXlsAll" class="alt">Export all to Excel</button><button id="xBak" class="alt">Backup</button><button id="xRes" class="alt">Restore</button><label style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600"><input type="checkbox" id="xLink" checked style="width:auto;height:auto"> Sync with Shift Log</label><button id="xSyncNow" class="alt">Sync now</button><input type="file" id="xFile" accept=".json,application/json" style="display:none"><span class="ahint" id="xMsg">Independent of the shift log: has its own date, shift and records.</span></div>'+
+ xHead(1)+xTbl(XACT[0])+'<div class="asum" id="xSumBar"></div>'+xTbl(XACT[1])+'<div class="pb">'+xHead(2)+xTbl(XACT[2])+xTbl(XACT[3])+'<div class="sign"><div>PREPARED BY (SHIFT INCHARGE)</div><div>VERIFIED BY (STORES / HSE)</div><div>MILL INCHARGE</div></div></div></div>'+
+ '<div class="rep noprint xrp"><h2>SAVED SHIFT ACTIVITIES</h2><table id="xrt"><thead><tr><th>DATE</th><th>SHIFT</th><th>SHIFT INCHARGE</th><th>PRESENT</th><th>ABSENT</th><th>INVENTORY ITEMS</th><th>INCIDENTS</th><th></th></tr></thead><tbody></tbody></table></div>';
+document.querySelector(".scroll").appendChild(xva);
+$("xInc").innerHTML=$("incharge").innerHTML;
+var xTS=null;
+function xPut(el,v){if(el.tagName=="SELECT"&&v&&!Array.prototype.some.call(el.options,function(o){return o.value==v})){var e=document.createElement("option");e.textContent=v;el.appendChild(e)}el.value=v}
+function xTimeList(sh){var st=sh=="NIGHT"?18*60:sh=="DAY"?6*60:0,n=sh?57:96,a=[];for(var i=0;i<n;i++)a.push(fmtT(st+i*15));return a}
+function xFillTimes(){var sh=$("xShift").value;if(xTS===sh)return;xTS=sh;var L=xTimeList(sh),o='<option></option>'+L.map(function(t){return'<option>'+t+'</option>'}).join("");
+ document.querySelectorAll('#vAct select[data-tm]').forEach(function(sel){var k=sel.value;sel.innerHTML=o;xPut(sel,k)})}
+function xCell(s,r,k){return document.querySelector('#vAct [data-a="'+s+'"][data-r="'+r+'"][data-c="'+k+'"]')}
+function xSay(t){$("xMsg").textContent=t;setTimeout(function(){$("xMsg").textContent="Independent of the shift log: has its own date, shift and records."},4000)}
+function xGet(){var o={};XACT.forEach(function(S){o[S.id]=[];for(var r=0;r<S.n;r++)o[S.id].push(S.c.map(function(c,k){return xCell(S.id,r,k).value}))});return{date:$("xDate").value,shift:$("xShift").value,incharge:$("xInc").value,act:o,live:true,log:xLogNow()}}
+function xSet(c){c=c||{};var a=c.act||{},o=$("xInc");
+ $("xDate").value=c.date||(c.act?"":iso(new Date()));$("xShift").value=c.shift||"";xFillTimes();
+ if(c.incharge&&!Array.prototype.some.call(o.options,function(x){return x.value==c.incharge})){var e=document.createElement("option");e.textContent=c.incharge;o.appendChild(e)}
+ o.value=c.incharge||"";
+ XACT.forEach(function(S){for(var r=0;r<S.n;r++)S.c.forEach(function(x,k){xPut(xCell(S.id,r,k),((a[S.id]||[])[r]||[])[k]||"")})});
+ xSum();xMirror();growAll();xdirty=false}
+function xIncUI(){document.querySelectorAll("#vAct .ic").forEach(function(ic){var e=ic.querySelector('[data-c="9"]'),v=e?e.value:"";ic.setAttribute("data-sev",v);var p=ic.querySelector(".sevp");if(p)p.textContent="SEVERITY: "+(v?v.toUpperCase():"\u2014")})}
+function xMirror(){xIncUI();xFillTimes();var li=xLogNow()||{},v={xD:fmtd($("xDate").value),xS:$("xShift").value,xI:$("xInc").value,xLs:li.speed||"",xLb:li.bsize||"",xLl:li.blen||"",xLt:li.actual!=null?"Rolled "+li.actual+" / Target "+li.target+"  |  Delay "+li.delay+" min  |  HFO "+li.hfo+" L":""};for(var k in v)document.querySelectorAll("#vAct span."+k).forEach(function(e){e.textContent=v[k]})}
+function xCnt(a){var c={Present:0,Absent:0,Late:0,Leave:0,Off:0,n:0};((a&&a.att)||[]).forEach(function(r){if((r[0]||"").trim())c.n++;if(c.hasOwnProperty(r[2]))c[r[2]]++});return c}
+function xRows(a){return(a||[]).filter(function(r){return r.some(function(v){return(v||"").trim()})}).length}
+function xSum(){var c=xCnt(xGet().act);$("xSumBar").innerHTML='<b>Listed:</b> '+c.n+' &nbsp;|&nbsp; <b>Present:</b> '+c.Present+' &nbsp;|&nbsp; <b>Late:</b> '+c.Late+' &nbsp;|&nbsp; <b>Absent:</b> '+c.Absent+' &nbsp;|&nbsp; <b>Leave/Off:</b> '+(c.Leave+c.Off)}
+function xRender(){var a=xLoad().sort(function(p,q){return p.date<q.date?1:p.date>q.date?-1:(p.shift<q.shift?1:-1)}),tb="";
+ a.forEach(function(c){var t=xCnt(c.act),k=c.date+"|"+c.shift;
+  tb+='<tr><td>'+fmtd(c.date)+'</td><td>'+esc(c.shift)+'</td><td class="l">'+esc(c.incharge)+'</td><td>'+(t.Present||"")+'</td><td>'+(t.Absent||"")+'</td><td>'+(xRows(c.act&&c.act.inv)||"")+'</td><td>'+(xRows(c.act&&c.act.inc)||"")+'</td><td><button class="sm alt" data-xopen="'+k+'">Open</button> <select class="xps" data-xps="'+k+'"><option value="">Print\u2026</option><option value="all">Full report</option><option value="att">Attendance</option><option value="inv">Material request</option><option value="oth">Handover notes</option><option value="inc">Incident reports</option></select> <button class="sm alt" data-xdel="'+k+'">Delete</button></td></tr>'});
+ document.querySelector("#xrt tbody").innerHTML=tb||'<tr><td colspan="8" style="padding:14px;color:#666">No saved activities sheets yet.</td></tr>'}
+document.addEventListener("input",function(e){if(e.target.closest&&e.target.closest("#vAct")){xdirty=true;xSum();xMirror()}});
+document.addEventListener("click",function(e){var t=e.target,o=t.getAttribute&&t.getAttribute("data-xopen"),d=t.getAttribute&&t.getAttribute("data-xdel");
+ if(!o&&!d)return;var q=(o||d).split("|"),a=xLoad();
+ if(o){var f=a.filter(function(x){return x.date==q[0]&&x.shift==q[1]})[0];if(f&&(!xdirty||confirm("You have UNSAVED entries on this sheet. Open another and lose them?"))){xSet(f);var L=$("xLink");if(L.checked&&($("date").value!=f.date||$("shift").value!=f.shift)){L.checked=false;xLinkUI();xSay("Opened "+fmtd(f.date)+" "+f.shift+". Sync unticked because the Shift Log is on a different date/shift.")}window.scrollTo(0,0)}}
+ else if(confirm("PERMANENTLY delete the activities sheet for "+fmtd(q[0])+" ("+q[1]+")?\n\nThis cannot be undone. Use Backup first if you may need it again.")){xStore(a.filter(function(x){return !(x.date==q[0]&&x.shift==q[1])}));xRender()}});
+$("xSave").onclick=function(){var c=xGet();delete c.live;
+ if(!c.date||!c.shift){alert("Please select the date and the shift (Day or Night) before saving.");return}
+ var a=xLoad();if(a.some(function(x){return x.date==c.date&&x.shift==c.shift})&&!confirm("An activities sheet for "+fmtd(c.date)+" ("+c.shift+" shift) is already saved. Replace it?"))return;
+ a=a.filter(function(x){return !(x.date==c.date&&x.shift==c.shift)});a.push(c);if(!xStore(a))return;xdirty=false;xSay("Saved: "+fmtd(c.date)+" "+c.shift+" shift.");xRender()};
+$("xNew").onclick=function(){if(!xdirty||confirm("You have UNSAVED entries on this sheet. Start a new blank sheet and lose them?"))xSet(xBlankHdr())};
+$("xPrint").onclick=function(){xMirror();xSum();growAll();window.print()};
+$("xBak").onclick=function(){var a=xLoad();if(!a.length){alert("There are no saved activities sheets to back up yet.");return}
+ var b=new Blob([JSON.stringify({app:"mill-shift-activities",records:a},null,1)],{type:"application/json"}),u=URL.createObjectURL(b),l=document.createElement("a");
+ l.href=u;l.download="Mill_Shift_Activities_Backup_"+iso(new Date())+".json";document.body.appendChild(l);l.click();l.remove();setTimeout(function(){URL.revokeObjectURL(u)},1000);xSay("Backup downloaded ("+a.length+" sheets).")};
+$("xRes").onclick=function(){$("xFile").click()};
+$("xFile").onchange=function(){var f=this.files[0],inp=this;if(!f)return;var rd=new FileReader();rd.onload=function(){try{var d=JSON.parse(rd.result),n=d.records||d;
+ if(!Array.isArray(n)||n.some(function(x){return !x.date||!x.shift||!x.act}))throw 0;
+ if(!confirm("Restore "+n.length+" activities sheets? Existing sheets with the same date and shift will be OVERWRITTEN."))return;
+ var a=xLoad().filter(function(y){return !n.some(function(x){return y.date==x.date&&y.shift==x.shift})}).concat(n);
+ if(xStore(a)){xSay("Restored "+n.length+" sheets.");xRender()}}catch(e){alert("That file is not a valid Shift Activities backup.")}inp.value=""};rd.readAsText(f)};
+$("xDate").addEventListener("click",function(){try{this.showPicker()}catch(e){}});
+$("tAct").onclick=function(){$("vForm").className="view";$("vRec").className="view";
+ ["tForm","tRec"].forEach(function(i){$(i).className="tab";$(i).setAttribute("aria-selected","false")});
+ document.body.setAttribute("data-v","act");window.scrollTo(0,0)};
+new MutationObserver(function(){var on=document.body.getAttribute("data-v")=="act",t=$("tAct");
+ xva.className="view"+(on?" on":"");t.className="tab"+(on?" on":"");t.setAttribute("aria-selected",on?"true":"false");if(on){xSync();xMirror();xSum();xRender();growAll()}}).observe(document.body,{attributes:true,attributeFilter:["data-v"]});
+/* logo chooser: stores the logo in this browser and reloads */
+$("bLogo").onclick=function(){$("fLogo").click()};
+$("fLogo").onchange=function(){var f=this.files[0],inp=this;if(!f)return;
+ var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
+  var cv=document.createElement("canvas"),s=Math.min(1,256/Math.max(im.width,im.height));cv.width=Math.round(im.width*s);cv.height=Math.round(im.height*s);
+  cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+  if((dirty||xdirty)&&!confirm("You have UNSAVED entries. Changing the logo reloads the page and they will be lost. Continue?"))return;
+  try{localStorage.setItem("mpsl.logo",cv.toDataURL("image/png").split(",")[1]);localStorage.setItem("mpsl.logo.u",String(Date.now()));sessionStorage.removeItem("mpsl.lr");dirty=xdirty=false;location.reload()}catch(e){alert("Could not store the logo in this browser.")}};
+  im.onerror=function(){alert("That file is not a usable image.")};im.src=rd.result};rd.readAsDataURL(f);inp.value=""};
+/* Excel sheet for one activities record */
+function xAddAct(wb,c){var a=c.act||{},
+ ws=wb.addWorksheet(("Act "+(c.date||"")+" "+(c.shift||"")).replace(/[\\\/\?\*\[\]:]/g,"-").slice(0,31),{views:[{showGridLines:false}]}),r=5;
+ [5,26,16,14,10,14,24,18,18].forEach(function(w,i){ws.getColumn(i+1).width=w});
+ [[1,"MULJIBHAI MADHVANI & COMPANY LIMITED",16,28],[2,"STEEL DIVISION - ROLLING MILL",11,18],[3,"MILL SHIFT ACTIVITIES SHEET  -  "+fmtd(c.date)+"  -  "+(c.shift||"")+" SHIFT  -  "+(c.incharge||""),11,20]].forEach(function(t){put(ws,t[0],1,t[0],9,t[1],{sz:t[2],b:1,bd:false});ws.getRow(t[0]).height=t[3]});
+ if(wb._lg){ws.addImage(wb._lg[0],{tl:{col:0.2,row:0.1},ext:{width:58,height:57}});ws.addImage(wb._lg[1],{tl:{col:8.3,row:0.1},ext:{width:58,height:57}})}
+ put(ws,4,1,4,9,"Doc. ref: MMCO/WI/RM/018 (Supplement)  |  Shift hours: "+(c.shift=="NIGHT"?"19:00 - 07:00":c.shift=="DAY"?"07:00 - 19:00":"-"),{sz:9,bd:false});
+ XACT.forEach(function(S){var n=S.c.length;if(S.id=="oth")ws.getRow(r-1).addPageBreak();
+  put(ws,r,1,r,9,S.t,{b:1,fill:"h",h:"left",sz:10});r++;if(S.id=="inc"){r=xAddInc(ws,r,S,a.inc||[]);r++;return}
+  put(ws,r,1,r,1,"#",{b:1,fill:"h"});S.c.forEach(function(x,k){put(ws,r,k+2,r,k==n-1?9:k+2,x[0],{b:1,fill:"h"})});ws.getRow(r).height=24;r++;
+  (a[S.id]||[]).forEach(function(row,i){var L=0;put(ws,r,1,r,1,i+1,{});
+   S.c.forEach(function(x,k){var v=row[k]||"",col=k+2,end=k==n-1?9:col;if(x[1]=="a")L=Math.max(L,Math.ceil(v.length/28));
+    put(ws,r,col,r,end,x[1]=="n"?nv(v):v,{h:(x[1]=="a"||(x[1]=="t"&&k==0))?"left":"center",ind:x[1]=="a"?1:0,sz:10})});
+   ws.getRow(r).height=Math.max(20,L*12+6);r++});
+  if(S.id=="att"){var q=xCnt(a);put(ws,r,1,r,9,"Listed: "+q.n+"   |   Present: "+q.Present+"   |   Late: "+q.Late+"   |   Absent: "+q.Absent+"   |   Leave/Off: "+(q.Leave+q.Off),{b:1,h:"left",sz:10});r++}
+  r++});
+ r+=2;[[1,3,"PREPARED BY (SHIFT INCHARGE)"],[4,6,"VERIFIED BY (STORES / HSE)"],[7,9,"MILL INCHARGE"]].forEach(function(s){put(ws,r,s[0],r,s[1],s[2],{b:1,bd:false});for(var x=s[0];x<=s[1];x++)ws.getCell(r,x).border={top:T}});
+ ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,horizontalCentered:true,margins:{left:0.3,right:0.3,top:0.3,bottom:0.3,header:0.2,footer:0.2}}}
+$("xXls").onclick=function(){if(!need())return;var c=xGet();mkwb(function(wb){xAddAct(wb,c);save(wb,"Shift_Activities_"+(c.date||"blank")+"_"+(c.shift||"")+".xlsx")})};
+$("xXlsAll").onclick=function(){if(!need())return;var a=xLoad().sort(function(p,q){return p.date<q.date?-1:p.date>q.date?1:(p.shift<q.shift?-1:1)});if(!a.length){alert("No saved activities sheets yet.");return}
+ mkwb(function(wb){a.forEach(function(c){xAddAct(wb,c)});save(wb,"Shift_Activities_All_"+iso(new Date())+".xlsx")})};
+/* ===== Professional independent print: Shift Activities Report ===== */
+(function(){var st=document.createElement("style");st.textContent=[
+'#xPrintArea{display:none}',
+'@page xrep{size:A4 landscape;margin:9mm 9mm 13mm 9mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Arial;color:#444}@bottom-left{content:"MMCO/WI/RM/018 - Shift Supplement";font:8pt Arial;color:#444}}',
+'@media print{body.xprint{background:#fff!important}body.xprint .toolbar,body.xprint .scroll{display:none!important}body.xprint #xPrintArea{display:block;page:xrep}}',
+'.xr{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:10pt}',
+'.xr .hd{display:flex;align-items:center;justify-content:center;gap:18px;padding-bottom:6px;border-bottom:3px solid #0f2a47;margin-bottom:8px}',
+'.xr .hd .logo{width:60px;height:60px}.xr .hd h1{font-size:16pt;color:#0f2a47}.xr .hd h2{font-size:11pt;color:#0f2a47;margin-top:1px}.xr .hd h3{font-size:12pt;letter-spacing:1px;margin:3px 0 0;color:#111}',
+'.xr table{width:100%;border-collapse:collapse}.xr td,.xr th{border:1px solid #444;padding:3px 5px;font-size:9pt;text-align:left;vertical-align:top}',
+'.xr th{background:#dbe3ee;color:#0f2a47;font-weight:700;text-align:center;font-size:8.5pt}.xr thead{display:table-header-group}.xr tr{break-inside:avoid}',
+'.xr .meta td{font-size:9.5pt;height:7mm;vertical-align:middle}.xr .meta td.k{background:#eef2f7;font-weight:700;color:#0f2a47;width:11%}',
+'.xr .kpi{display:flex;gap:6px;margin:8px 0}.xr .kpi div{flex:1;border:1px solid #444;border-top:3px solid #0f2a47;text-align:center;padding:4px 2px}.xr .kpi b{display:block;font-size:15pt;color:#0f2a47}.xr .kpi span{font-size:7pt;text-transform:uppercase;letter-spacing:.3px;color:#333}',
+'.xr .st{background:#0f2a47;color:#fff;font-weight:700;font-size:9.5pt;letter-spacing:.5px;padding:4px 7px;margin-top:10px;break-after:avoid}',
+'.xr td.c{text-align:center}.xr td.n{width:3%;text-align:center}.xr td.pre{white-space:pre-wrap}',
+'.xr tr.tc td{background:#fde7c8}.xr tr.tu td{background:#fff3d6}.xr tr.ti td{background:#fbdcdc}.xr tr.bl td{height:8mm}',
+'.xr .none{text-align:center;color:#555;font-style:italic;padding:7px}',
+'.xr .sg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px;margin-top:22px;break-inside:avoid}.xr .sgl .nm{display:block;min-height:18px;text-align:center}.xr .sgl .lb{display:block;border-top:1px solid #111;padding-top:3px;text-align:center;font-weight:700;font-size:9pt}',
+'.xr .ft{margin-top:8px;font-size:7.5pt;color:#444;display:flex;justify-content:space-between}',
+'.xr .ib{margin-top:8px;break-inside:avoid}.xr .ib.pg+.ib.pg{break-before:page;margin-top:0}',
+'.xr .gt{background:#dbe3ee;color:#0f2a47;font-weight:700;font-size:8.5pt;padding:2px 6px;border:1px solid #444;border-bottom:0;margin-top:4px}',
+'.xr .ig{display:grid;grid-template-columns:repeat(12,1fr);border:1px solid #444;border-right:0;border-bottom:0}',
+'.xr .if{border-right:1px solid #444;border-bottom:1px solid #444;padding:1px 4px 2px;min-width:0}.xr .if span{display:block;font-size:6.5pt;font-weight:700;color:#0f2a47;text-transform:uppercase}',
+'.xr .if .v{font-size:9pt;min-height:5.5mm;white-space:pre-wrap;word-break:break-word}.xr .if .v.a{min-height:14mm}'].join("\n");
+document.head.appendChild(st)})();
+(function(){var st=document.createElement("style");st.textContent=[
+'.ic{border:1px solid #c9d6e6;border-left:6px solid #94a3b8;border-radius:8px;overflow:hidden;box-shadow:0 3px 10px #0f2a4724;background:#fff;margin-top:16px}',
+'.ic[data-sev="Minor"]{border-left-color:#2e7d32}.ic[data-sev="Moderate"]{border-left-color:#d4a017}.ic[data-sev="Major"]{border-left-color:#e8590c}.ic[data-sev="Critical"]{border-left-color:#b91c1c}',
+'.ic .ich{background:linear-gradient(135deg,#0f2a47,#173d66);color:#fff;padding:8px 12px;font-size:13px;letter-spacing:.6px}',
+'.sevp{background:#ffffff26;border:1px solid #ffffff55;border-radius:999px;padding:2px 12px;font-size:10.5px;font-weight:700;letter-spacing:.5px;margin-left:12px}',
+'.ic[data-sev="Minor"] .sevp{background:#2e7d32;border-color:#2e7d32}.ic[data-sev="Moderate"] .sevp{background:#d4a017;border-color:#d4a017;color:#1b1300}.ic[data-sev="Major"] .sevp{background:#e8590c;border-color:#e8590c}.ic[data-sev="Critical"] .sevp{background:#b91c1c;border-color:#b91c1c}',
+'.ic .igt{background:#eef3f9;color:#0f2a47;font-size:10.5px;letter-spacing:.7px;padding:5px 12px;border-top:1px solid #c9d6e6;border-bottom:1px solid #dbe5f0}',
+'.ic .if{border-right:1px solid #e3eaf2;border-bottom:1px solid #e3eaf2;padding:5px 10px 6px}.ic .if span{font-size:9px;color:#51647a;letter-spacing:.5px}',
+'.ic input,.ic select{height:28px;font-size:12.5px;border-bottom:1px dashed #b9c6d6;border-radius:0}.ic textarea{font-size:12px;border-bottom:1px dashed #b9c6d6}',
+'@page xinc{size:A4 portrait;margin:9mm 10mm 13mm 10mm;@bottom-right{content:"Page " counter(page) " of " counter(pages);font:8pt Arial;color:#444}@bottom-left{content:"MMCO/WI/RM/018 - Incident / Accident Report";font:8pt Arial;color:#444}}',
+'@media print{body.xprint.xprint-inc #xPrintArea{page:xinc}}',
+'.xr .ib{border:1.5px solid #0f2a47;margin-top:8px}',
+'.xr .ibh{display:flex;justify-content:space-between;align-items:center;background:#0f2a47;color:#fff;padding:5px 8px;font-weight:700;font-size:10pt;letter-spacing:.6px}',
+'.xr .sv{padding:2px 10px;border-radius:3px;font-size:8.5pt;color:#fff;border:1px solid #fff}',
+'.xr .gt{background:#e6edf6;color:#0f2a47;border:0;border-top:1px solid #0f2a47;border-bottom:1px solid #8a97a8;margin-top:0;padding:3px 8px;font-size:8.5pt;letter-spacing:.5px}',
+'.xr .ib .ig{border:0;border-right:0}.xr .ib .if{border-right:1px solid #8a97a8;border-bottom:1px solid #8a97a8;padding:2px 6px 3px}.xr .ib .ig .if:nth-last-child(1){border-bottom:1px solid #8a97a8}',
+'.xr .if span{font-size:6.5pt;letter-spacing:.3px;color:#34506f}',
+'.xr .cb{display:flex;flex-wrap:wrap;gap:2px 12px;padding-top:2px}.xr .cbx{font-size:9pt;white-space:nowrap}',
+'.xr.inc .if .v.a{min-height:22mm}.xr.inc .if .v{min-height:6mm}',
+'.xr .isg{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:20px 10px 8px;break-inside:avoid}',
+'.xr .isg .sgl .nm{display:block;min-height:16px;text-align:center;font-size:9pt}.xr .isg .lb{display:block;border-top:1px solid #111;padding-top:2px;text-align:center;font-weight:700;font-size:7.5pt}.xr .isg .dt{display:block;text-align:center;font-size:7.5pt;color:#444;margin-top:5px}',
+'.xr.inc>.sg{display:none}'].join("\n");document.head.appendChild(st)})();
+(function(){var st=document.createElement("style");st.textContent=[
+'.xr .hd{display:grid;grid-template-columns:72px 1fr 72px;align-items:center;gap:10px;padding:0 0 7px;border-bottom:3px solid #f59e0b;margin-bottom:0}',
+'.xr .hd .hl{display:flex;justify-content:center}.xr .hd .logo{width:64px;height:64px}.xr .hd .logo svg,.xr .hd .logo img{width:100%;height:100%;display:block}',
+'.xr .hc{text-align:center}.xr .hc .co{font-size:15pt;font-weight:700;color:#0f2a47;letter-spacing:.4px}.xr .hc .dv{font-size:9.5pt;font-weight:700;color:#34506f;letter-spacing:1.4px;margin-top:2px}',
+'.xr .tt{background:#0f2a47;color:#fff;text-align:center;font-weight:700;font-size:12.5pt;letter-spacing:1.6px;padding:6px 8px}',
+'.xr .meta{margin-top:0}.xr .meta td{font-size:9pt;height:6.5mm;vertical-align:middle}.xr .meta td.k{width:14%}'].join("\n");document.head.appendChild(st)})();
+var xpa=document.createElement("div");xpa.id="xPrintArea";document.body.appendChild(xpa);
+function xe(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function xRepTbl(S,a,blank){var BL={att:16,inv:8,oth:4,inc:5},list=[];
+ if(blank){for(var i=0;i<BL[S.id];i++)list.push(S.c.map(function(){return""}))}
+ else list=(a[S.id]||[]).filter(function(r){return r.some(function(v){return(v||"").trim()})});
+ var h='<div class="st">'+xe(S.t)+'</div><table><thead><tr><th class="n">#</th>'+S.c.map(function(c){return'<th'+(c[2]?' style="width:'+c[2]+'%"':'')+'>'+xe(c[0])+'</th>'}).join("")+'</tr></thead><tbody>';
+ if(!list.length)h+='<tr><td class="none" colspan="'+(S.c.length+1)+'">No entries recorded for this shift.</td></tr>';
+ list.forEach(function(r,i){var cl=blank?"bl":"";
+  if(S.id=="inv"&&r[5]=="Critical")cl="tc";else if(S.id=="inv"&&r[5]=="Urgent")cl="tu";
+  if(S.id=="inc"&&r[5]=="Yes")cl="ti";
+  h+='<tr class="'+cl+'"><td class="n">'+(i+1)+'</td>'+S.c.map(function(c,k){var y=c[1];return'<td class="'+(y=="a"?"pre":(y=="n"||y.charAt(0)=="s"?"c":""))+'">'+xe(r[k])+'</td>'}).join("")+'</tr>'});
+ return h+'</tbody></table>'}
+/* detailed incident report layout (print) */
+function xIncRep(S,a,blank,solo,inch){var list=[],i;
+ if(blank){for(i=0;i<2;i++)list.push({n:i+1,r:S.c.map(function(){return""})})}
+ else(a.inc||[]).forEach(function(r,j){if(r.some(function(v){return(v||"").trim()}))list.push({n:j+1,r:r})});
+ var h=solo?"":'<div class="st">'+xe(S.t)+'</div>';
+ if(!list.length)return h+'<table><tbody><tr><td class="none">No incidents recorded for this shift.</td></tr></tbody></table>';
+ var SV={Minor:"#2e7d32",Moderate:"#b7791f",Major:"#d9480f",Critical:"#b91c1c"},BX=function(t,on){return'<span class="cbx">'+(on?"&#9745;":"&#9744;")+" "+xe(t)+'</span>'};
+ var CO='<div class="gt">G. MANAGEMENT REVIEW &amp; CLOSE-OUT</div><div class="ig"><div class="if" style="grid-column:span 12"><span>Review comments / further actions required</span><div class="v a"></div></div>'+
+  '<div class="if" style="grid-column:span 12"><span>Attachments</span><div class="cb">'+["Photographs","Witness statements","Sketch / layout","Permit / LOTO copy","Maintenance job card","Other"].map(function(t){return BX(t,false)}).join("")+'</div></div>'+
+  '<div class="if" style="grid-column:span 4"><span>Closed out by (name)</span><div class="v"></div></div><div class="if" style="grid-column:span 4"><span>Date closed</span><div class="v"></div></div><div class="if" style="grid-column:span 4"><span>Signature</span><div class="v"></div></div></div>';
+ list.forEach(function(o){var r=o.r,sv=r[9];
+  h+='<div class="ib'+(solo?" pg":"")+'"><div class="ibh"><span>INCIDENT / ACCIDENT REPORT No. '+o.n+(r[8]?" &mdash; "+xe(r[8]):"")+'</span><span class="sv" style="background:'+(SV[sv]||"transparent")+'">'+(sv?"SEVERITY: "+xe(sv).toUpperCase():"SEVERITY: ________")+'</span></div>'+
+  XG.map(function(g){return'<div class="gt">'+xe(g[0])+'</div><div class="ig">'+g[1].map(function(k){var c=S.c[k],v=r[k]||"",op=c[1].charAt(0)=="s"?c[1].slice(2).split(","):[],body;
+   if(op.length&&op.length<=6)body='<div class="cb">'+op.map(function(t){return BX(t,t==v)}).join("")+'</div>';
+   else body='<div class="v'+(c[1]=="a"?" a":"")+'">'+xe(c[1]=="d"?fmtd(v):v)+'</div>';
+   return'<div class="if" style="grid-column:span '+c[2]+'"><span>'+xe(c[0])+'</span>'+body+'</div>'}).join("")+'</div>'}).join("")+
+  (solo?CO+'<div class="isg">'+["REPORTED BY (SHIFT INCHARGE)","INVESTIGATED BY (HSE / ENGINEER)","REVIEWED BY (MILL MANAGER)"].map(function(t,j){return'<div class="sgl"><span class="nm">'+(j==0&&!blank?xe(inch):"")+'</span><span class="lb">'+t+'</span><span class="dt">Date: ______________</span></div>'}).join("")+'</div>':"")+'</div>'});
+ return h}
+/* detailed incident report layout (Excel) */
+function xAddInc(ws,r,S,rows){rows.forEach(function(row,i){if(!row.some(function(v){return(v||"").trim()}))return;
+ put(ws,r,1,r,9,"INCIDENT REPORT No. "+(i+1)+(row[8]?"  -  "+row[8]:"")+(row[9]?"  -  SEVERITY: "+row[9].toUpperCase():""),{b:1,fill:"h",h:"left",sz:10});r++;
+ XG.forEach(function(g){put(ws,r,1,r,9,g[0],{b:1,h:"left",sz:9});r++;
+  g[1].forEach(function(k){var c=S.c[k],v=row[k]||"";put(ws,r,1,r,3,c[0],{b:1,h:"left",sz:9});put(ws,r,4,r,9,c[1]=="d"?fmtd(v):v,{h:"left",ind:1,sz:10});ws.getRow(r).height=Math.max(20,Math.ceil(v.length/70)*13+6);r++})});
+ r++});return r}
+function xRepNo(c,only){if(only=="inc"&&xIncOnly!=null){var q=(c.act&&c.act.inc||[])[xIncOnly];if(q&&q[8])return q[8]}var pf={att:"ATT",inv:"REQ",oth:"HOV",inc:"INC"}[only]||"SAR",dg=(c.date||"").replace(/-/g,"");return dg?pf+"-"+dg+"-"+(c.shift?c.shift.charAt(0):"X"):""}
+function xReport(c,blank,only){var a=c.act||{},li=xLogOf(c),q=xCnt(a),hrs=c.shift=="NIGHT"?"19:00 - 07:00":c.shift=="DAY"?"07:00 - 19:00":"",
+ inj=(a.inc||[]).filter(function(r){return r[5]=="Yes"}).length,
+ K=function(n,l){return'<div><b>'+n+'</b><span>'+l+'</span></div>'},L='<span class="logo">'+logoImg()+'</span>';
+ var h='<div class="xr'+(only=="inc"?" inc":"")+'"><div class="hd"><div class="hl">'+L+'</div><div class="hc"><div class="co">MULJIBHAI MADHVANI &amp; COMPANY LIMITED</div><div class="dv">STEEL DIVISION &middot; ROLLING MILL</div></div><div class="hl">'+L+'</div></div><div class="tt">'+(only?XMETA[only].rt:"SHIFT ACTIVITIES REPORT")+'</div>'+
+ '<table class="meta"><tr><td class="k">DATE</td><td>'+(xe(fmtd(c.date))||"________")+'</td><td class="k">SHIFT</td><td>'+(xe(c.shift)?xe(c.shift)+' SHIFT'+(hrs?' ('+hrs+')':''):"________")+'</td><td class="k">SHIFT INCHARGE</td><td>'+(xe(c.incharge)||"________________")+'</td></tr>'+
+ '<tr><td class="k">DOC. REF.</td><td>MMCO/WI/RM/018 (Supplement)</td><td class="k">REPORT NO.</td><td>'+(xe(xRepNo(c,only))||"________________")+'</td><td class="k">PRINTED</td><td>'+new Date().toLocaleString("en-GB")+'</td></tr></table>';
+ if(!blank&&!only)h+='<div class="kpi">'+K(q.n,"Staff listed")+K(q.Present,"Present")+K(q.Late,"Late")+K(q.Absent,"Absent")+K(q.Leave+q.Off,"Leave / off")+K(xRows(a.inv),"Items requested")+K(xRows(a.inc),"Incidents")+K(inj,"Injuries")+'</div>';
+ XACT.forEach(function(S){if(only&&S.id!=only)return;h+=S.id=="inc"?xIncRep(S,a,blank,!!only,c.incharge):xRepTbl(S,a,blank)});
+ h+='<div class="sg">'+(only?XMETA[only].sg.map(function(t,i){return[t,i||blank?"":c.incharge]}):[["PREPARED BY (SHIFT INCHARGE)",blank?"":c.incharge],["VERIFIED BY (STORES / HSE)",""],["MILL INCHARGE",""]]).map(function(s){return'<div class="sgl"><span class="nm">'+xe(s[1])+'</span><span class="lb">'+s[0]+'</span></div>'}).join("")+'</div>'+
+ '<div class="ft"><span>Printed: '+new Date().toLocaleString("en-GB")+'</span><span>MMCO/WI/RM/018 &middot; Shift Activities Report &middot; Internal use</span></div></div>';
+ return h}
+function xDoPrint(html){xpa.innerHTML=html;document.body.classList.add("xprint");document.body.classList.toggle("xprint-inc",html.indexOf('class="xr inc"')>-1);setTimeout(function(){window.print()},60)}
+window.addEventListener("afterprint",function(){document.body.classList.remove("xprint");document.body.classList.remove("xprint-inc")});
+$("xRep").onclick=function(){xDoPrint(xReport(xGet(),false))};
+$("xBlank").onclick=function(){xDoPrint(xReport({date:"",shift:"",incharge:"",act:{}},true))};
+/* independent printing of each activity section */
+document.addEventListener("click",function(e){var t=e.target,p=t.getAttribute&&t.getAttribute("data-sp"),b=t.getAttribute&&t.getAttribute("data-sb");
+ if(p){xMirror();xDoPrint(xReport(xGet(),false,p))}else if(b)xDoPrint(xReport({date:"",shift:"",incharge:"",act:{}},true,b))});
+document.addEventListener("change",function(e){var t=e.target,k=t.getAttribute&&t.getAttribute("data-xps");if(!k||!t.value)return;
+ var q=k.split("|"),v=t.value,f=xLoad().filter(function(x){return x.date==q[0]&&x.shift==q[1]})[0];t.value="";if(f)xDoPrint(xReport(f,false,v=="all"?undefined:v))});
+
+xSet();
+
+/* ===== Synchronise the activities documents with the Shift Log ===== */
+function logInfo(r){var s=sums(r);return{speed:r.speed||"",bsize:r.bsize||"",blen:r.blen||"",target:s[0],actual:s[1],misroll:s[2],hotout:s[3],delay:s.slice(4).reduce(function(x,y){return x+y},0),hfo:hf(r)}}
+function xLogFind(d,s){return load().filter(function(x){return x.date==d&&x.shift==s})[0]}
+function xLogNow(){var d=$("xDate").value,s=$("xShift").value;if(!d||!s)return null;var lr=getRec();if(lr.date==d&&lr.shift==s)return logInfo(lr);var f=xLogFind(d,s);return f?logInfo(f):null}
+function xLogOf(c){if(c.live&&c.log)return c.log;var f=c.date&&c.shift?xLogFind(c.date,c.shift):null;return f?logInfo(f):(c.log||{})}
+function xLogRows(li){var f=function(v,u){return v==null||v===""?"":xe(v)+(u||"")},k=function(t){return'<td class="k">'+t+'</td>'};
+ return'<tr>'+k("MILL SPEED")+'<td>'+f(li.speed)+'</td>'+k("BILLET SIZE")+'<td>'+f(li.bsize)+'</td>'+k("BILLET LENGTH")+'<td>'+f(li.blen)+'</td>'+k("BILLETS TGT / ACT")+'<td>'+(li.target!=null?li.target+" / "+li.actual:"")+'</td></tr><tr>'+k("TOTAL DELAY")+'<td>'+f(li.delay," min")+'</td>'+k("MISROLL")+'<td>'+f(li.misroll)+'</td>'+k("HOTOUT")+'<td>'+f(li.hotout)+'</td>'+k("HFO USED")+'<td>'+f(li.hfo," L")+'</td></tr>'}
+function xSetInc(i){if(!i)return;var o=$("xInc");if(!Array.prototype.some.call(o.options,function(x){return x.value==i})){var e=document.createElement("option");e.textContent=i;o.appendChild(e)}o.value=i}
+function xBlankHdr(){return $("xLink").checked&&$("date").value&&$("shift").value?{date:$("date").value,shift:$("shift").value,incharge:$("incharge").value}:undefined}
+function xSync(force){var L=$("xLink");if(!force&&!L.checked)return;var d=$("date").value,s=$("shift").value,i=$("incharge").value;
+ if(!d||!s){xSetInc(i);xMirror();xSum();return}
+ var ch=$("xDate").value!=d||$("xShift").value!=s;
+ if(ch&&xdirty){if(!force){xSay("Shift Log is now "+fmtd(d)+" "+s+"; unsaved activities kept on "+fmtd($("xDate").value)+" "+$("xShift").value+". Save them, then press Sync now.");return}
+  if(!confirm("Switch the activities header to the Shift Log ("+fmtd(d)+" "+s+")? Entries on this sheet stay, but will be filed under this date and shift."))return}
+ if(ch&&!xdirty){var f=xLoad().filter(function(x){return x.date==d&&x.shift==s})[0];xSet(f||{date:d,shift:s,incharge:i})}
+ $("xDate").value=d;$("xShift").value=s;xSetInc(i);xMirror();xSum()}
+function xLinkUI(){var on=$("xLink").checked;["xDate","xShift","xInc"].forEach(function(id){$(id).disabled=on})}
+$("xLink").onchange=function(){xLinkUI();if(this.checked)xSync(true)};
+$("xSyncNow").onclick=function(){xSync(true)};
+["date","shift","incharge"].forEach(function(id){$(id).addEventListener("change",function(){xSync()})});
+xLinkUI();xSync();
+
+/* ---------- Excel export ---------- */
+var T={style:"thin",color:{argb:"FF000000"}};
+function box(ws,r1,c1,r2,c2){for(var r=r1;r<=r2;r++)for(var c=c1;c<=c2;c++)ws.getCell(r,c).border={left:c==c1?T:undefined,right:c==c2?T:undefined,top:r==r1?T:undefined,bottom:r==r2?T:undefined}}
+function put(ws,r1,c1,r2,c2,v,o){o=o||{};if(r2>r1||c2>c1)ws.mergeCells(r1,c1,r2,c2);
+  for(var r=r1;r<=r2;r++)for(var c=c1;c<=c2;c++){var x=ws.getCell(r,c);
+    x.font={name:"Arial",size:o.sz||9,bold:!!o.b};
+    x.alignment={horizontal:o.h||"center",vertical:"middle",wrapText:true,indent:o.ind||0};
+    if(o.fill)x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFE7E7E7"}}}
+  var m=ws.getCell(r1,c1);m.value=v;if(o.fmt)m.numFmt=o.fmt;if(o.bd!==false)box(ws,r1,c1,r2,c2);return m}
+function nv(v){var n=parseFloat(v);return(v===""||isNaN(n))?null:n}
+function addForm(wb,c){
+  var ws=wb.addWorksheet(((c.date||"blank")+" "+(c.shift||"")).replace(/[\\\/\?\*\[\]:]/g,"-").slice(0,31),{views:[{showGridLines:false}]});
+  [11,9,8,8,8,8,6.5,6.5,6.5,6.5,6.5,6.5,6.5,7.5,7.5,9,8,28].forEach(function(w,i){ws.getColumn(i+1).width=w});
+  [[1,"MULJIBHAI MADHVANI & COMPANY LIMITED",16,28],[2,"STEEL DIVISION",11,18],[3,"MILL SHIFT LOG SHEET",12,20]].forEach(function(t){put(ws,t[0],1,t[0],18,t[1],{sz:t[2],b:1,bd:false});ws.getRow(t[0]).height=t[3]});
+  addLogos(wb,ws);ws.getRow(4).height=6;ws.getRow(5).height=22;ws.getRow(6).height=22;ws.getRow(7).height=6;
+  put(ws,5,1,5,2,"SHIFT",{b:1,h:"left"});var sc=put(ws,5,3,5,4,c.shift,{sz:11,b:1});sc.dataValidation={type:"list",allowBlank:true,formulae:['"DAY,NIGHT"']};
+  put(ws,6,1,6,2,"SHIFT INCHARGE",{b:1,h:"left"});put(ws,6,3,6,4,c.incharge,{sz:11,b:1});
+  put(ws,5,5,6,5,"MILL SPEED",{b:1});put(ws,5,6,6,6,c.speed,{sz:11});
+  put(ws,5,7,5,8,"BILLET SIZE",{b:1,h:"left"});put(ws,5,9,5,10,c.bsize,{sz:11});
+  put(ws,6,7,6,8,"BILLET LENGTH",{b:1,h:"left"});put(ws,6,9,6,10,c.blen,{sz:11});
+  put(ws,5,11,5,13,"MMCO/WI/RM/018",{sz:10,b:1,bd:false});put(ws,5,14,5,14,"DATE:",{b:1,h:"right",bd:false});
+  var dp=c.date?c.date.split("-").map(Number):null;
+  put(ws,5,15,5,18,dp?new Date(Date.UTC(dp[0],dp[1]-1,dp[2])):null,{sz:11,b:1,fmt:"dd/mm/yy",bd:false,h:"left"});
+  put(ws,6,11,6,13,"Date of Issue: 16/02/24  |  Revision Date: 20/11/2023",{sz:7,bd:false});put(ws,6,14,6,18,"ISO 17025:2017  |  Revision No: 001",{sz:7,bd:false});
+  ws.getRow(8).height=18;ws.getRow(9).height=20;
+  put(ws,8,1,9,1,"HOURS",{b:1,fill:"h"});put(ws,8,2,9,2,"SECTION",{b:1,fill:"h"});put(ws,8,3,8,4,"BILLETS ROLLED",{b:1,fill:"h"});
+  put(ws,9,3,9,3,"TARGET",{b:1,fill:"h"});put(ws,9,4,9,4,"ACTUAL",{b:1,fill:"h"});put(ws,8,5,9,5,"MISROLL",{b:1,fill:"h"});put(ws,8,6,9,6,"HOTOUT",{b:1,fill:"h"});
+  put(ws,8,7,8,13,"AGENCY (DELAY IN MINS)",{b:1,fill:"h"});["OPER","MECH","ELEC","S/C","RHF","CL","OTHERS"].forEach(function(t,i){put(ws,9,7+i,9,7+i,t,{b:1,fill:"h"})});
+  put(ws,8,14,8,15,"DELAY",{b:1,fill:"h"});put(ws,9,14,9,14,"FROM",{b:1,fill:"h"});put(ws,9,15,9,15,"TO",{b:1,fill:"h"});put(ws,8,16,9,16,"HFO USED (LITRES)",{b:1,fill:"h"});put(ws,8,17,9,17,"TEMP (\u00b0C)",{b:1,fill:"h"});put(ws,8,18,9,18,"REASON & CORRECTIVE ACTION TAKEN",{b:1,fill:"h"});
+  var tot=new Array(17).fill(0),H=hoursFor(c.shift),nt=c.shift=="NIGHT",f=0;
+  H.forEach(function(hr,i){var r=10+i;var rl=((c.rows[i]||[])[14]||"").split("\n").reduce(function(a,l){return a+Math.max(1,Math.ceil(l.length/30))},0);ws.getRow(r).height=Math.max(22,rl*12+4);put(ws,r,1,r,1,hr,{b:1,fmt:"@"});
+    var row=c.rows[i]||[];
+    for(var k=0;k<=16;k++){var v=row[k]||"",col=k==15?16:k==16?17:k==14?18:k+2,isN=(k>=1&&k<=11)||k==15||k==16;
+      if(isN){var n=nv(v);if(n!==null)tot[k]+=n;put(ws,r,col,r,col,n,{sz:11,fmt:"0",fill:f})}
+      else if(k==14)put(ws,r,col,r,col,v,{sz:9,h:"left",ind:1,fill:f});else put(ws,r,col,r,col,v,{sz:11,fill:f})}});
+  ws.getRow(22).height=24;put(ws,22,1,22,2,"TOTAL",{sz:11,b:1,fill:"g"});
+  for(var k=1;k<=11;k++){var L=String.fromCharCode(66+k);put(ws,22,k+2,22,k+2,{formula:"SUM("+L+"10:"+L+"21)",result:tot[k]},{sz:11,b:1,fill:"g",fmt:"0;-0;;@"})}
+  put(ws,22,14,22,15,null,{fill:"g"});put(ws,22,16,22,16,{formula:"SUM(P10:P21)",result:tot[15]},{sz:11,b:1,fill:"g",fmt:"0;-0;;@"});put(ws,22,17,22,17,null,{fill:"g"});put(ws,22,18,22,18,c.totreason,{sz:9,h:"left",ind:1,fill:"g"});
+  ws.getRow(23).height=34;ws.getRow(24).height=18;
+  [[1,4,"CHECKED BY"],[7,11,"SHIFT INCHARGE"],[13,18,"MILL INCHARGE"]].forEach(function(s){put(ws,24,s[0],24,s[1],s[2],{b:1,bd:false});
+    for(var x=s[0];x<=s[1];x++)ws.getCell(24,x).border={top:T}});
+  ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:1,horizontalCentered:true,printArea:"A1:R24",margins:{left:0.3,right:0.3,top:0.3,bottom:0.3,header:0.2,footer:0.2}}}
+function addSummary(wb,label,recs){
+  var ws=wb.addWorksheet("Summary",{views:[{showGridLines:false}]}),H=["DATE","SHIFT","SHIFT INCHARGE","TARGET","ACTUAL","MISROLL","HOTOUT","OPER","MECH","ELEC","S/C","RHF","CL","OTHERS","TOTAL DELAY","HFO (L)"];
+  [12,9,22,9,9,9,9,8,8,8,8,8,8,9,12,10].forEach(function(w,i){ws.getColumn(i+1).width=w});
+  put(ws,1,1,1,16,"MULJIBHAI MADHVANI & COMPANY LIMITED - STEEL DIVISION",{sz:14,b:1,bd:false});
+  put(ws,2,1,2,16,"MILL SHIFT LOG SUMMARY",{sz:12,b:1,bd:false});put(ws,3,1,3,16,label,{sz:11,b:1,bd:false});
+  H.forEach(function(t,i){put(ws,5,i+1,5,i+1,t,{b:1,fill:"h"})});ws.getRow(5).height=22;
+  recs.forEach(function(c,i){var r=6+i,s=sums(c);put(ws,r,1,r,1,c.date,{});put(ws,r,2,r,2,c.shift,{});put(ws,r,3,r,3,c.incharge,{h:"left"});
+    s.forEach(function(v,j){put(ws,r,4+j,r,4+j,v||null,{fmt:"0"})});
+    put(ws,r,15,r,15,{formula:"SUM(H"+r+":N"+r+")",result:s.slice(4).reduce(function(x,y){return x+y},0)},{fmt:"0;-0;;@"});put(ws,r,16,r,16,hf(c)||null,{fmt:"0"})});
+  var e=6+recs.length;put(ws,e,1,e,3,"TOTAL ("+recs.length+" shifts)",{b:1,fill:"g"});
+  for(var j=4;j<=16;j++){var L=String.fromCharCode(64+j);put(ws,e,j,e,j,{formula:"SUM("+L+"6:"+L+(e-1)+")",result:0},{b:1,fill:"g",fmt:"0;-0;;@"})}
+  ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}}
+function allRecs(x){var a=load();if(x&&x.date&&x.shift)a=a.filter(function(r){return !(r.date==x.date&&r.shift==x.shift)}).concat([x]);return a.sort(function(p,q){return p.date<q.date?-1:p.date>q.date?1:(p.shift<q.shift?-1:1)})}
+function addAccum(wb,recs){
+  var ws=wb.addWorksheet("Accumulated",{views:[{showGridLines:false,state:"frozen",ySplit:5}]}),H=["DATE","SHIFT","SHIFT INCHARGE","SECTION","TARGET","ACTUAL","MISROLL","HOTOUT","OPER","MECH","ELEC","S/C","RHF","CL","OTHERS","TOTAL DELAY","HFO (L)","CUM. ACTUAL","CUM. DELAY","CUM. HFO (L)"];
+  [12,9,20,9,9,9,9,9,8,8,8,8,8,8,9,11,10,12,12,12].forEach(function(w,i){ws.getColumn(i+1).width=w});
+  put(ws,1,1,1,20,"MULJIBHAI MADHVANI & COMPANY LIMITED - STEEL DIVISION",{sz:14,b:1,bd:false});
+  put(ws,2,1,2,20,"MILL SHIFT LOG - ACCUMULATED RECORDS",{sz:12,b:1,bd:false});put(ws,3,1,3,20,"All saved shifts to date, with running totals",{sz:10,bd:false});
+  H.forEach(function(t,i){put(ws,5,i+1,5,i+1,t,{b:1,fill:"h"})});ws.getRow(5).height=24;
+  var ca=0,cd=0,ch=0;
+  recs.forEach(function(c,i){var r=6+i,s=sums(c),d=s.slice(4).reduce(function(x,y){return x+y},0),hh=hf(c);ca+=s[1];cd+=d;ch+=hh;
+    put(ws,r,1,r,1,c.date,{});put(ws,r,2,r,2,c.shift,{});put(ws,r,3,r,3,c.incharge,{h:"left"});put(ws,r,4,r,4,(c.rows&&c.rows[0]&&c.rows[0][0])||"",{});
+    s.forEach(function(v,j){put(ws,r,5+j,r,5+j,v||null,{fmt:"0"})});
+    put(ws,r,16,r,16,{formula:"SUM(I"+r+":O"+r+")",result:d},{fmt:"0;-0;;@"});put(ws,r,17,r,17,hh||null,{fmt:"0"});
+    put(ws,r,18,r,18,{formula:"SUM(F$6:F"+r+")",result:ca},{b:1,fmt:"0"});put(ws,r,19,r,19,{formula:"SUM(P$6:P"+r+")",result:cd},{b:1,fmt:"0"});put(ws,r,20,r,20,{formula:"SUM(Q$6:Q"+r+")",result:ch},{b:1,fmt:"0"})});
+  var e=6+recs.length;put(ws,e,1,e,4,"TOTAL ("+recs.length+" shifts)",{b:1,fill:"g"});
+  for(var j=5;j<=17;j++){var L=String.fromCharCode(64+j);put(ws,e,j,e,j,{formula:recs.length?"SUM("+L+"6:"+L+(e-1)+")":"0",result:0},{b:1,fill:"g",fmt:"0;-0;;@"})}
+  for(var j2=18;j2<=20;j2++)put(ws,e,j2,e,j2,null,{fill:"g"});
+  ws.autoFilter="A5:T5";
+  ws.pageSetup={paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}}
+function save(wb,name){wb.xlsx.writeBuffer().then(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([b],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)})}
+function need(){if(typeof ExcelJS==="undefined"){alert("The Excel export library did not load. Make sure the libs folder sits next to index.html, then reload.");return false}return true}
+$("bXls").onclick=function(){if(!need())return;var c=getRec();mkwb(function(wb){addForm(wb,c);addAccum(wb,allRecs(c));save(wb,"Shift_Log_"+(c.date||"blank")+"_"+(c.shift||"")+".xlsx")})};
+$("bRepXls").onclick=function(){if(!need())return;var p=period();if(!p.recs.length){alert("No saved records in this period.");return}
+  mkwb(function(wb){addSummary(wb,p.label,p.recs);addAccum(wb,allRecs());p.recs.forEach(function(c){addForm(wb,c)});save(wb,"Shift_Log_"+p.label.replace(/[^A-Za-z0-9]+/g,"_")+".xlsx")})};
+$("bAllXls").onclick=function(){if(!need())return;var a=allRecs();if(!a.length){alert("No saved records yet.");return}
+  mkwb(function(wb){addAccum(wb,a);a.forEach(function(c){addForm(wb,c)});save(wb,"Shift_Log_All_Records_"+iso(new Date())+".xlsx")})};
+function fmtd(v){var p=(v||"").split("-");return p.length==3?p[2]+"/"+p[1]+"/"+p[0]:""}
+$("bImg").onclick=function(){
+  if(typeof html2canvas==="undefined"){alert("The image export library did not load. Make sure the libs folder sits next to index.html, then reload.");return}
+  show("form");growAll();var c=getRec();
+  html2canvas(document.querySelector(".sheet"),{scale:2,backgroundColor:"#ffffff",onclone:function(d){d.body.classList.add("plain");
+    d.querySelectorAll(".sheet select,.sheet input[type=date]").forEach(function(e){var x=d.createElement("div"),b=e.id=="shift"||e.id=="incharge";
+      x.textContent=e.tagName=="SELECT"?e.value:fmtd(e.value);x.style.cssText="text-align:center;line-height:27px;font-size:"+(b?14:13)+"px;font-weight:"+(b?700:400);e.parentNode.replaceChild(x,e)})}
+  }).then(function(cv){cv.toBlob(function(b){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="Shift_Log_"+(c.date||"blank")+"_"+(c.shift||"")+".png";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},500)})})};
+/* ===== APP SHELL: navigation, settings, dashboard, storage sync, drafts ===== */
+var TT={form:["Shift Log Form","MMCO/WI/RM/018 \u00b7 record the shift hour by hour"],rec:["Records & Reports","Saved shift logs with weekly and monthly totals"],act:["Shift Activities","Attendance, materials, handover notes and incident reports"],dash:["Dashboard","Recent shifts, incidents and open actions"],set:["Settings & Data","Storage, backup, master lists and company logo"]};
+function goView(v){if(v=="form"||v=="rec"){show(v);return}
+ $("vForm").className="view";$("vRec").className="view";
+ ["tForm","tRec"].forEach(function(i){$(i).className="tab";$(i).setAttribute("aria-selected","false")});
+ document.body.setAttribute("data-v",v);window.scrollTo(0,0)}
+$("tDash").onclick=function(){goView("dash")};$("tSet").onclick=function(){goView("set")};
+(function(){var sc=xva.querySelectorAll(".sec");["sec-att","sec-inv","sec-oth","sec-inc"].forEach(function(id,i){if(sc[i])sc[i].id=id});var rp=xva.querySelector(".xrp");if(rp)rp.id="secRec"})();
+$("side").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button");if(!b)return;
+ var j=b.getAttribute("data-jump");if(j){if(document.body.getAttribute("data-v")!="act")$("tAct").click();setTimeout(function(){var el=$(j);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},80)}
+ if(window.innerWidth<=900)document.body.classList.remove("sideopen")});
+$("bMenu").onclick=function(){if(window.innerWidth<=900)document.body.classList.toggle("sideopen");else document.body.classList.toggle("sidehide")};
+$("sideLogo").innerHTML=logoImg();
+new MutationObserver(function(){var v=document.body.getAttribute("data-v");
+ $("vDash").className="view"+(v=="dash"?" on":"");$("vSet").className="view"+(v=="set"?" on":"");
+ [["tDash","dash"],["tSet","set"],["tAct","act"]].forEach(function(t){var e=$(t[0]),on=v==t[1];e.className="tab"+(on?" on":"");e.setAttribute("aria-selected",on?"true":"false")});
+ var T=TT[v]||TT.form;$("ptitle").textContent=T[0];$("psub").textContent=T[1];
+ if(v=="dash")renderDash();if(v=="set")setFill()}).observe(document.body,{attributes:true,attributeFilter:["data-v"]});
+
+/* ---- settings / master lists ---- */
+function getSettings(){try{var s=JSON.parse(localStorage.getItem("mpsl.settings")||"null");if(s&&s.incharges)return s}catch(e){}return{incharges:["Isaac Abiria","Jethro T"],people:[],_u:0}}
+function putSettings(s){s._u=Date.now();try{localStorage.setItem("mpsl.settings",JSON.stringify(s))}catch(e){}if(SV.url)api("PUT","kv/settings",s).catch(function(){svStatus()})}
+function applySettings(){var S=getSettings();
+ [$("incharge"),$("xInc")].forEach(function(o){var cur=o.value;o.innerHTML='<option value=""></option>'+S.incharges.map(function(n){return'<option>'+esc(n)+'</option>'}).join("");
+  if(cur&&S.incharges.indexOf(cur)<0){var e=document.createElement("option");e.textContent=cur;o.appendChild(e)}o.value=cur});
+ var dl=$("dlPeople");if(!dl){dl=document.createElement("datalist");dl.id="dlPeople";document.body.appendChild(dl)}
+ dl.innerHTML=S.people.map(function(p){return'<option value="'+esc(p.n).replace(/"/g,"&quot;")+'">'+esc(p.r||"")+'</option>'}).join("");
+ [["att",0],["inv",6],["inc",F.pn1],["inc",F.pn2],["inc",F.pn3],["inc",F.repby],["inc",19],["inc",F.ao2],["inc",F.ao3],["inc",F.invname]].forEach(function(t){for(var r=0;r<12;r++){var e=xCell(t[0],r,t[1]);if(!e)break;e.setAttribute("list","dlPeople")}})}
+function setFill(){var S=getSettings();$("sInc").value=S.incharges.join("\n");$("sPeople").value=S.people.map(function(p){return p.n+(p.r?" | "+p.r:"")}).join("\n");$("logoPrev").innerHTML=logoImg();svStatus();growAll()}
+$("sSaveM").onclick=function(){var inc=$("sInc").value.split("\n").map(function(x){return x.trim()}).filter(Boolean),ppl=$("sPeople").value.split("\n").map(function(l){var q=l.split("|");return{n:(q[0]||"").trim(),r:(q.slice(1).join("|")||"").trim()}}).filter(function(p){return p.n});
+ putSettings({incharges:inc,people:ppl});applySettings();$("sMsg").textContent="Saved \u2713 ("+inc.length+" incharges, "+ppl.length+" people)";setTimeout(function(){$("sMsg").textContent=""},3500)};
+document.addEventListener("change",function(e){var t=e.target,a=t.getAttribute&&t.getAttribute("data-a");if(!a||t.tagName!="INPUT")return;var c=+t.getAttribute("data-c"),r=+t.getAttribute("data-r"),tg=null;
+ if(a=="att"&&c==0)tg=xCell("att",r,1);else if(a=="inc"){var pi=[F.pn1,F.pn2,F.pn3].indexOf(c);if(pi>-1)tg=xCell("inc",r,F["pr"+(pi+1)])}
+ if(!tg||tg.value)return;var nm=(t.value||"").trim().toLowerCase(),p=getSettings().people.filter(function(x){return x.n.toLowerCase()==nm})[0];
+ if(p&&p.r){tg.value=p.r;tg.dispatchEvent(new Event("input",{bubbles:true}))}});
+
+/* ---- dashboard ---- */
+function renderDash(){var recs=load(),acts=xLoad(),td=iso(new Date()),ym=td.slice(0,7),last30=iso(new Date(Date.now()-30*864e5)),T={t:0,a:0,m:0,h:0,d:0,f:0,n:0},ag=[0,0,0,0,0,0,0],AG=["OPER","MECH","ELEC","S/C","RHF","CL","OTHERS"],add=function(x,y){return x+y};
+ recs.forEach(function(c){var s=sums(c);if(c.date>=last30)for(var i=0;i<7;i++)ag[i]+=s[4+i];if(c.date.slice(0,7)==ym){T.n++;T.t+=s[0];T.a+=s[1];T.m+=s[2];T.h+=s[3];T.d+=s.slice(4).reduce(add,0);T.f+=hf(c)}});
+ var inc=0,inj=0,oa=[];
+ acts.forEach(function(c){((c.act&&c.act.inc)||[]).forEach(function(r,i){if(!xHas(r))return;if(c.date.slice(0,7)==ym){inc++;if(r[5]=="Yes")inj++}
+  XACTR.forEach(function(row){if((r[row[0]]||"").trim()&&r[row[4]]!="Done")oa.push({ref:r[8]||("Incident "+(i+1)),d:c.date,a:r[row[0]],o:r[row[2]]||"",due:r[row[3]]||"",s:r[row[4]]||"Open"})})})});
+ oa.sort(function(p,q){return(p.due||"9999")<(q.due||"9999")?-1:1});var od=oa.filter(function(x){return x.due&&x.due<td}).length;
+ var eff=T.t?(Math.round(T.a/T.t*1000)/10)+"%":"\u2014";
+ var sorted=recs.slice().sort(function(p,q){return p.date<q.date?-1:p.date>q.date?1:(p.shift<q.shift?-1:1)}),l14=sorted.slice(-14),mx=Math.max.apply(null,l14.map(function(c){var s=sums(c);return Math.max(s[0],s[1])}).concat([1]));
+ var agMax=Math.max.apply(null,ag.concat([1]));
+ var K=function(v,l,c){return'<div class="k '+(c||"")+'"><b>'+v+'</b><span>'+l+'</span></div>'};
+ var h='<div class="qa"><button data-go="form">+ Log a shift</button><button data-go="act" class="alt">Shift activities</button><button data-go="rec" class="alt">Records &amp; reports</button></div>'+
+ '<h3>THIS MONTH ('+ym+')</h3><div class="kp">'+K(T.n,"Shifts logged")+K(T.a,"Billets rolled","g")+K(eff,"Rolled vs target","g")+K(T.d+" min","Total delay","a")+K(T.f+" L","HFO used")+K(inc,"Incidents",inc?"a":"")+K(inj,"Injuries",inj?"r":"")+K(oa.length,"Open actions",oa.length?"a":"")+K(od,"Overdue actions",od?"r":"")+'</div>'+
+ '<div class="cols"><div><h3>BILLETS ROLLED \u2014 LAST '+l14.length+' SHIFTS</h3>'+(l14.length?'<div class="cht">'+l14.map(function(c){var s=sums(c);return'<div title="'+c.date+' '+c.shift+': '+s[1]+' of '+s[0]+'"><i class="'+(s[0]&&s[1]<s[0]?"lo":"")+'" style="height:'+Math.max(2,Math.round(s[1]/mx*100))+'%"></i><small>'+c.date.slice(8)+(c.shift=="NIGHT"?"N":"D")+'</small></div>'}).join("")+'</div>':'<p class="hint">No shift logs saved yet.</p>')+
+ '<h3>DELAY BY AGENCY \u2014 LAST 30 DAYS (MIN)</h3>'+AG.map(function(n,i){return'<div class="bar"><span class="l">'+n+'</span><span class="t"><i style="width:'+Math.round(ag[i]/agMax*100)+'%"></i></span><b>'+ag[i]+'</b></div>'}).join("")+'</div>'+
+ '<div><h3>OPEN CORRECTIVE ACTIONS</h3>'+(oa.length?'<table><thead><tr><th class="l">INCIDENT</th><th class="l">ACTION</th><th>OWNER</th><th>DUE</th><th>STATUS</th></tr></thead><tbody>'+oa.slice(0,10).map(function(x){return'<tr><td class="l">'+esc(x.ref)+'</td><td class="l">'+esc(x.a)+'</td><td>'+esc(x.o)+'</td><td class="'+(x.due&&x.due<td?"od":"")+'">'+(fmtd(x.due)||"\u2014")+'</td><td>'+esc(x.s)+'</td></tr>'}).join("")+'</tbody></table>':'<p class="hint">No open actions. \u2713</p>')+
+ '<h3>RECENT SHIFTS</h3>'+(sorted.length?'<table><thead><tr><th>DATE</th><th>SHIFT</th><th class="l">INCHARGE</th><th>TARGET</th><th>ACTUAL</th><th>DELAY</th><th></th></tr></thead><tbody>'+sorted.slice(-8).reverse().map(function(c){var s=sums(c);return'<tr><td>'+fmtd(c.date)+'</td><td>'+esc(c.shift)+'</td><td class="l">'+esc(c.incharge)+'</td><td>'+(s[0]||"")+'</td><td>'+(s[1]||"")+'</td><td>'+(s.slice(4).reduce(add,0)||"")+'</td><td><button class="sm alt" data-open="'+c.date+'|'+c.shift+'">Open</button></td></tr>'}).join("")+'</tbody></table>':'<p class="hint">Nothing saved yet.</p>')+'</div></div>';
+ $("dashBody").innerHTML=h}
+$("dashBody").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-go]");if(b)goView(b.getAttribute("data-go"))});
+
+/* ---- storage: local cache + server database (SQLite) with offline queue ---- */
+var SV={url:false,mode:"checking",last:0},QK="mpsl.q",KN="mpsl.known",flushing=false;
+function pinGet(){try{return localStorage.getItem("mpsl.pin")||""}catch(e){return ""}}
+function api(method,path,body){return fetch("api/"+path,{method:method,headers:{"Content-Type":"application/json","X-Pin":pinGet()},body:body==null?undefined:JSON.stringify(body)}).then(function(r){if(r.status==401){SV.mode="pin";throw new Error("pin")}if(!r.ok)throw new Error("http "+r.status);return r.json()})}
+function qLoad(){try{return JSON.parse(localStorage.getItem(QK)||"[]")}catch(e){return[]}}
+function qSave(q){try{localStorage.setItem(QK,JSON.stringify(q))}catch(e){}}
+function knownGet(){try{var k=JSON.parse(localStorage.getItem(KN)||"{}");k.log=k.log||{};k.act=k.act||{};return k}catch(e){return{log:{},act:{}}}}
+function knownSave(k){try{localStorage.setItem(KN,JSON.stringify(k))}catch(e){}}
+function qPush(q,kind,op,key,data){for(var i=q.length-1;i>=0;i--)if(q[i].k==kind&&q[i].key==key)q.splice(i,1);q.push({k:kind,key:key,op:op,data:data})}
+function syncOut(kind,prev,next){var pm={},nm={},q=qLoad();prev.forEach(function(r){pm[r.date+"|"+r.shift]=JSON.stringify(r)});next.forEach(function(r){nm[r.date+"|"+r.shift]=r});
+ Object.keys(nm).forEach(function(k){if(pm[k]!==JSON.stringify(nm[k]))qPush(q,kind,"put",k,nm[k])});
+ Object.keys(pm).forEach(function(k){if(!nm[k])qPush(q,kind,"del",k,null)});
+ qSave(q);svStatus();flushQ()}
+function flushQ(){if(flushing||!SV.url)return;if(!qLoad().length){svStatus();return}flushing=true;
+ (function next(){var q=qLoad();if(!q.length){flushing=false;SV.mode="server";svStatus();return}
+  var o=q[0],p=o.key.split("|");
+  api(o.op=="put"?"PUT":"DELETE","rec/"+o.k+"/"+encodeURIComponent(p[0])+"/"+encodeURIComponent(p[1]),o.op=="put"?o.data:null).then(function(){
+   var qq=qLoad(),sig=JSON.stringify(o);for(var i=0;i<qq.length;i++)if(JSON.stringify(qq[i])==sig){qq.splice(i,1);break}qSave(qq);
+   var kn=knownGet();if(o.op=="put")kn[o.k][o.key]=1;else delete kn[o.k][o.key];knownSave(kn);next()}).catch(function(e){flushing=false;if(e.message!="pin")SV.mode="offline";svStatus()})})()}
+function rawWrite(kind,arr){try{localStorage.setItem(kind=="log"?KEY:XK,JSON.stringify(arr))}catch(e){}}
+function pull(){if(!SV.url)return Promise.resolve();
+ return api("GET","all").then(function(s){SV.mode="server";SV.last=Date.now();var q=qLoad(),kn=knownGet();
+  [["log",s.records||[],load()],["act",s.activities||[],xLoad()]].forEach(function(z){var kind=z[0],srv=z[1],loc=z[2],sm={},lm={},out=[],pend={};
+   srv.forEach(function(r){sm[r.date+"|"+r.shift]=r});loc.forEach(function(r){lm[r.date+"|"+r.shift]=r});q.forEach(function(o){if(o.k==kind)pend[o.key]=o.op});
+   Object.keys(sm).forEach(function(k){if(pend[k]=="del")return;out.push(pend[k]=="put"&&lm[k]?lm[k]:sm[k])});
+   Object.keys(lm).forEach(function(k){if(sm[k])return;if(pend[k]=="put"){out.push(lm[k]);return}if(!kn[kind][k]){out.push(lm[k]);qPush(q,kind,"put",k,lm[k])}});
+   kn[kind]={};srv.forEach(function(r){kn[kind][r.date+"|"+r.shift]=1});rawWrite(kind,out)});
+  qSave(q);knownSave(kn);
+  var ls=getSettings();if(s.settings&&(s.settings._u||0)>(ls._u||0)){try{localStorage.setItem("mpsl.settings",JSON.stringify(s.settings))}catch(e){}}else if(ls._u&&(ls._u>((s.settings&&s.settings._u)||0)))api("PUT","kv/settings",ls).catch(function(){});
+  var lu=+(localStorage.getItem("mpsl.logo.u")||0),su=(s.logo&&s.logo._u)||0;
+  if(s.logo&&su>lu&&s.logo.b64&&s.logo.b64!==B64&&!sessionStorage.getItem("mpsl.lr")){try{localStorage.setItem("mpsl.logo",s.logo.b64);localStorage.setItem("mpsl.logo.u",String(su));sessionStorage.setItem("mpsl.lr","1");location.reload();return}catch(e){}}
+  else if(lu>su&&B64)api("PUT","kv/logo",{b64:B64,_u:lu}).catch(function(){});
+  applySettings();renderRec();xRender();badge();if(document.body.getAttribute("data-v")=="dash")renderDash();svStatus();flushQ()}).catch(function(e){if(e.message!="pin")SV.mode="offline";svStatus()})}
+function svStatus(){var q=qLoad().length,m=SV.mode,c,t;
+ if(!SV.url&&m!="pin"){c="";t="This device only"}else if(m=="server"){c="ok";t=q?"Server \u00b7 syncing ("+q+")":"Server \u00b7 all saved"}else if(m=="offline"){c="off";t="Server offline \u00b7 "+q+" pending"}else if(m=="pin"){c="pin";t="PIN required"}else{c="";t="Connecting\u2026"}
+ var s=$("sstat");if(s){s.className="sst "+c;s.innerHTML="<i></i>"+t}
+ var d=$("sStat");if(d){var n1=load().length,n2=xLoad().length;
+  d.innerHTML=(SV.url?(m=="server"?"<b>Connected to the app database.</b> Every save is stored in the database file on the server PC and shared with everyone using this address.":m=="offline"?"<b>Server not reachable.</b> Records are saved on this device and will upload automatically when the server is back.":m=="pin"?"<b>This server needs an access PIN.</b>":"Connecting\u2026"):"<b>No database server found.</b> Records are stored in this browser only. Start the app with <i>Start Mill Log.bat</i> (needs Python) to store data in a database.")+
+   "<br>Shift logs: <b>"+n1+"</b> \u00b7 Activity sheets: <b>"+n2+"</b> \u00b7 Waiting to upload: <b>"+q+"</b>"+(SV.last?"<br>Last sync: "+new Date(SV.last).toLocaleTimeString("en-GB"):"");
+  $("sPinRow").style.display=m=="pin"?"":"none"}}
+$("sSync").onclick=function(){if(!SV.url){connect()}else pull()};
+$("sPinSave").onclick=function(){try{localStorage.setItem("mpsl.pin",$("sPin").value)}catch(e){}SV.mode="checking";connect()};
+function connect(){if(location.protocol==="file:"){svStatus();return}
+ api("GET","ping").then(function(){SV.url=true;SV.mode="server";return pull()}).catch(function(e){SV.url=e.message=="pin"?true:false;if(e.message=="pin")SV.mode="pin";svStatus()})}
+setInterval(function(){if(SV.url)pull();else if(SV.mode!="pin")connect()},20000);
+window.addEventListener("focus",function(){if(SV.url)pull()});window.addEventListener("online",function(){connect()});
+
+/* ---- draft auto-save (survives accidental refresh / power cut) ---- */
+var DK="mpsl.draft";
+setInterval(function(){try{if(dirty||xdirty)localStorage.setItem(DK,JSON.stringify({t:Date.now(),log:dirty?getRec():null,act:xdirty?xGet():null}));else localStorage.removeItem(DK)}catch(e){}},4000);
+(function(){try{var d=JSON.parse(localStorage.getItem(DK)||"null");if(d&&(d.log||d.act)&&confirm("An unsaved draft from "+new Date(d.t).toLocaleString("en-GB")+" was found.\n\nRestore it?")){if(d.log){setRec(d.log);dirty=true}if(d.act){xSet(d.act);xdirty=true}}else localStorage.removeItem(DK)}catch(e){}})();
+applySettings();svStatus();connect();
+totals();
+})();
+</script>
+<script>
+/* app mode: offline service worker + install button (works when served over http://localhost or https) */
+if("serviceWorker" in navigator&&location.protocol!=="file:")window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+(function(){var dip=null,b=document.getElementById("bInstall");
+ window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();dip=e;b.style.display="";b.onclick=function(){dip.prompt();dip=null;b.style.display="none"}});
+ window.addEventListener("appinstalled",function(){b.style.display="none"})})();
+</script>
+</body>
+</html>
